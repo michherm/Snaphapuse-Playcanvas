@@ -1,0 +1,497 @@
+/**
+ * ============================================================
+ *  HERRMANN SARL – Legal System  |  Stylesheet
+ *  Version: 1.0.0  |  2026
+ * ============================================================
+ *  Enthält:
+ *   - Popup-Overlay & Box
+ *   - Scrollbarer Content-Bereich
+ *   - Pflicht-Checkbox + Accept-Button
+ *   - Permanenter Footer
+ *   - Modal (Disclaimer / Impressum)
+ *   - Impressum-Tabelle
+ *   - Sprachauswahl-Bar
+ *   - Responsive Anpassungen
+ *  Alle Klassen haben "herl-" Präfix → kein Konflikt mit
+ *  bestehenden Konfigurator-Styles.
+ * ============================================================ */
+
+/* ── RESET (nur herl-Scope) ──────────────────────────────── */
+.herl-overlay *,
+.herl-footer * {
+  box-sizing: border-box;
+}
+
+/* ── OVERLAY ─────────────────────────────────────────────── */
+.herl-overlay {
+  position          : fixed;
+  inset             : 0;
+  z-index           : 99999;
+  background        : rgba(10, 15, 25, 0.82);
+  display           : flex;
+  align-items       : center;
+  justify-content   : center;
+  backdrop-filter   : blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding           : 16px;
+  overflow-y        : auto;
+}
+
+/* ── POPUP BOX ───────────────────────────────────────────── */
+.herl-popup-box {
+  background        : #ffffff;
+  border-radius     : 12px;
+  width             : 100%;
+  max-width         : 780px;
+  max-height        : 92vh;
+  display           : flex;
+  flex-direction    : column;
+  box-shadow        : 0 24px 64px rgba(0,0,0,0.45),
+                      0 0 0 1px rgba(184,134,11,0.25);
+  overflow          : hidden;
+}
+
+/* ── POPUP HEADER ────────────────────────────────────────── */
+.herl-popup-header {
+  background        : linear-gradient(135deg, #1a2540 0%, #0d1a35 100%);
+  padding           : 20px 24px 16px;
+  display           : flex;
+  align-items       : flex-start;
+  gap               : 16px;
+  flex-shrink       : 0;
+  border-bottom     : 3px solid #b8860b;
+}
+
+.herl-popup-logo {
+  font-size         : 2.2rem;
+  line-height       : 1;
+  flex-shrink       : 0;
+  margin-top        : 2px;
+}
+
+.herl-popup-titles {
+  flex              : 1;
+  min-width         : 0;
+}
+
+.herl-popup-title {
+  color             : #ffffff;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 1.15rem;
+  font-weight       : 700;
+  margin            : 0 0 6px 0;
+  line-height       : 1.3;
+  letter-spacing    : 0.3px;
+}
+
+.herl-popup-intro {
+  color             : #a8b8d8;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.82rem;
+  margin            : 0;
+  line-height       : 1.5;
+}
+
+/* ── SPRACH-BAR (im Header) ──────────────────────────────── */
+.herl-lang-bar {
+  display           : flex;
+  gap               : 5px;
+  flex-shrink       : 0;
+  align-self        : flex-start;
+  margin-top        : 2px;
+}
+
+.herl-lang-btn {
+  background        : rgba(255,255,255,0.08);
+  color             : #a8b8d8;
+  border            : 1px solid rgba(255,255,255,0.15);
+  border-radius     : 5px;
+  padding           : 4px 9px;
+  font-size         : 0.72rem;
+  font-weight       : 600;
+  cursor            : pointer;
+  transition        : all 0.15s ease;
+  letter-spacing    : 0.5px;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+}
+
+.herl-lang-btn:hover {
+  background        : rgba(255,255,255,0.15);
+  color             : #ffffff;
+  border-color      : rgba(255,255,255,0.35);
+}
+
+.herl-lang-active {
+  background        : #b8860b !important;
+  color             : #ffffff !important;
+  border-color      : #b8860b !important;
+}
+
+/* ── SCROLL BODY ─────────────────────────────────────────── */
+.herl-scroll-body {
+  flex              : 1;
+  overflow-y        : auto;
+  padding           : 24px;
+  background        : #f9fafb;
+  scroll-behavior   : smooth;
+}
+
+.herl-scroll-body::-webkit-scrollbar {
+  width             : 6px;
+}
+.herl-scroll-body::-webkit-scrollbar-thumb {
+  background        : #b8c0cc;
+  border-radius     : 3px;
+}
+.herl-scroll-body::-webkit-scrollbar-track {
+  background        : #f1f1f1;
+}
+
+/* ── SEKTIONEN ───────────────────────────────────────────── */
+.herl-section {
+  background        : #ffffff;
+  border-radius     : 8px;
+  border            : 1px solid #e2e8f0;
+  margin-bottom     : 16px;
+  overflow          : hidden;
+  box-shadow        : 0 1px 4px rgba(0,0,0,0.05);
+}
+
+.herl-section:last-child {
+  margin-bottom     : 0;
+}
+
+.herl-section-title {
+  background        : linear-gradient(90deg, #1a2540, #243050);
+  color             : #fff;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.78rem;
+  font-weight       : 700;
+  letter-spacing    : 1.2px;
+  text-transform    : uppercase;
+  margin            : 0;
+  padding           : 10px 16px;
+  display           : flex;
+  align-items       : center;
+  gap               : 8px;
+}
+
+.herl-body-text {
+  padding           : 14px 16px;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.83rem;
+  color             : #374151;
+  line-height       : 1.65;
+}
+
+.herl-body-p {
+  margin            : 0 0 10px 0;
+}
+
+.herl-body-p:last-child {
+  margin-bottom     : 0;
+}
+
+.herl-body-text strong {
+  color             : #1a2540;
+}
+
+.herl-body-text u {
+  text-decoration   : underline;
+  text-decoration-color: #b8860b;
+  text-underline-offset: 2px;
+}
+
+/* ── IMPRESSUM TABELLE ───────────────────────────────────── */
+.herl-imprint-table {
+  width             : 100%;
+  border-collapse   : collapse;
+  font-size         : 0.83rem;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+}
+
+.herl-imprint-table tr {
+  border-bottom     : 1px solid #f0f0f0;
+}
+
+.herl-imprint-table tr:last-child {
+  border-bottom     : none;
+}
+
+.herl-imprint-table td {
+  padding           : 7px 8px;
+  vertical-align    : top;
+  color             : #374151;
+}
+
+.herl-it-label {
+  font-weight       : 600;
+  color             : #1a2540 !important;
+  width             : 38%;
+  white-space       : nowrap;
+}
+
+.herl-imprint-table ul {
+  margin            : 0;
+  padding-left      : 18px;
+}
+
+.herl-imprint-table li {
+  margin-bottom     : 3px;
+}
+
+/* ── POPUP FOOTER (Checkbox + Button) ────────────────────── */
+.herl-popup-footer {
+  background        : #f0f2f5;
+  border-top        : 1px solid #e2e8f0;
+  padding           : 18px 24px;
+  flex-shrink       : 0;
+}
+
+.herl-checkbox-wrap {
+  display           : flex;
+  align-items       : flex-start;
+  gap               : 10px;
+  margin-bottom     : 14px;
+}
+
+.herl-cb {
+  width             : 18px;
+  height            : 18px;
+  accent-color      : #b8860b;
+  cursor            : pointer;
+  flex-shrink       : 0;
+  margin-top        : 2px;
+}
+
+.herl-cb-label {
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.82rem;
+  color             : #374151;
+  cursor            : pointer;
+  line-height       : 1.55;
+}
+
+/* ── ACCEPT BUTTON ───────────────────────────────────────── */
+.herl-accept-btn {
+  display           : block;
+  width             : 100%;
+  padding           : 13px 20px;
+  background        : linear-gradient(135deg, #b8860b, #d4a017);
+  color             : #ffffff;
+  border            : none;
+  border-radius     : 7px;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.9rem;
+  font-weight       : 700;
+  letter-spacing    : 0.3px;
+  cursor            : pointer;
+  transition        : all 0.2s ease;
+  text-transform    : uppercase;
+  box-shadow        : 0 4px 14px rgba(184,134,11,0.4);
+}
+
+.herl-accept-btn:hover:not(:disabled) {
+  background        : linear-gradient(135deg, #a07608, #c49010);
+  box-shadow        : 0 6px 20px rgba(184,134,11,0.5);
+  transform         : translateY(-1px);
+}
+
+.herl-accept-btn:active:not(:disabled) {
+  transform         : translateY(0);
+}
+
+.herl-accept-disabled {
+  background        : #c8c8c8 !important;
+  color             : #888 !important;
+  cursor            : not-allowed !important;
+  box-shadow        : none !important;
+  transform         : none !important;
+}
+
+/* ── PERMANENTER FOOTER ──────────────────────────────────── */
+.herl-footer {
+  position          : fixed;
+  bottom            : 0;
+  left              : 0;
+  right             : 0;
+  z-index           : 9999;
+  background        : linear-gradient(90deg, #0d1a35, #1a2540);
+  color             : #a8b8d8;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.74rem;
+  padding           : 7px 16px;
+  display           : flex;
+  align-items       : center;
+  gap               : 12px;
+  border-top        : 2px solid #b8860b;
+  flex-wrap         : wrap;
+}
+
+.herl-footer-hint {
+  flex              : 1;
+  color             : #e8b84b;
+  font-weight       : 600;
+  letter-spacing    : 0.2px;
+  min-width         : 180px;
+}
+
+.herl-footer-btn {
+  background        : rgba(255,255,255,0.07);
+  color             : #a8b8d8;
+  border            : 1px solid rgba(255,255,255,0.15);
+  border-radius     : 4px;
+  padding           : 3px 10px;
+  font-size         : 0.72rem;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  cursor            : pointer;
+  transition        : all 0.15s ease;
+  white-space       : nowrap;
+}
+
+.herl-footer-btn:hover {
+  background        : rgba(255,255,255,0.15);
+  color             : #ffffff;
+  border-color      : #b8860b;
+}
+
+.herl-footer-brand {
+  color             : #6b7a99;
+  font-size         : 0.70rem;
+  letter-spacing    : 0.5px;
+  margin-left       : auto;
+  white-space       : nowrap;
+}
+
+/* ── MODAL (Disclaimer / Impressum) ─────────────────────── */
+.herl-modal-overlay {
+  background        : rgba(10, 15, 25, 0.75);
+  backdrop-filter   : blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.herl-modal-box {
+  background        : #ffffff;
+  border-radius     : 10px;
+  width             : 100%;
+  max-width         : 680px;
+  max-height        : 90vh;
+  display           : flex;
+  flex-direction    : column;
+  box-shadow        : 0 20px 50px rgba(0,0,0,0.4),
+                      0 0 0 1px rgba(184,134,11,0.2);
+  overflow          : hidden;
+}
+
+.herl-modal-header {
+  background        : linear-gradient(135deg, #1a2540, #0d1a35);
+  padding           : 16px 20px;
+  display           : flex;
+  align-items       : center;
+  justify-content   : space-between;
+  border-bottom     : 3px solid #b8860b;
+  flex-shrink       : 0;
+}
+
+.herl-modal-title {
+  color             : #ffffff;
+  font-family       : 'Segoe UI', Arial, sans-serif;
+  font-size         : 0.95rem;
+  font-weight       : 700;
+  letter-spacing    : 0.5px;
+  margin            : 0;
+}
+
+.herl-modal-close {
+  background        : rgba(255,255,255,0.1);
+  color             : #ffffff;
+  border            : 1px solid rgba(255,255,255,0.2);
+  border-radius     : 50%;
+  width             : 30px;
+  height            : 30px;
+  display           : flex;
+  align-items       : center;
+  justify-content   : center;
+  cursor            : pointer;
+  font-size         : 0.85rem;
+  transition        : all 0.15s ease;
+  flex-shrink       : 0;
+}
+
+.herl-modal-close:hover {
+  background        : rgba(255,255,255,0.2);
+  border-color      : #b8860b;
+}
+
+.herl-modal-body {
+  overflow-y        : auto;
+  padding           : 20px;
+  flex              : 1;
+  background        : #f9fafb;
+}
+
+.herl-modal-body::-webkit-scrollbar {
+  width             : 5px;
+}
+.herl-modal-body::-webkit-scrollbar-thumb {
+  background        : #b8c0cc;
+  border-radius     : 3px;
+}
+
+/* ── RESPONSIVE ──────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .herl-popup-header {
+    flex-direction  : column;
+    gap             : 12px;
+    padding         : 16px;
+  }
+
+  .herl-lang-bar {
+    align-self      : flex-start;
+  }
+
+  .herl-popup-box {
+    max-height      : 95vh;
+  }
+
+  .herl-scroll-body {
+    padding         : 14px;
+  }
+
+  .herl-popup-footer {
+    padding         : 14px;
+  }
+
+  .herl-it-label {
+    width           : 42%;
+  }
+
+  .herl-footer {
+    font-size       : 0.68rem;
+    padding         : 6px 10px;
+  }
+
+  .herl-footer-brand {
+    display         : none;
+  }
+}
+
+@media (max-width: 400px) {
+  .herl-popup-title {
+    font-size       : 0.95rem;
+  }
+
+  .herl-accept-btn {
+    font-size       : 0.8rem;
+    padding         : 11px 14px;
+  }
+}
+
+/* ── PRINT / PDF ─────────────────────────────────────────── */
+@media print {
+  .herl-overlay,
+  .herl-footer,
+  .herl-modal-overlay {
+    display         : none !important;
+  }
+}

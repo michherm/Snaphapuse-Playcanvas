@@ -1,0 +1,2940 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SnapHouse Grundriss-Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g:#2C5F2E;--gl:#3a7a3c;--gp:#e8f1e8;--gd:#1e4320;
+  --dk:#1D1D1F;--md:#3d3d3f;--gy:#6e6e73;
+  --lt:#F5F5F7;--wh:#fff;--bd:#d2d2d7;--bl:#e8e8ed;
+  --bl2:#0071e3;--rd:#c0392b;--or:#e67e22;--am:#f1c40f;
+  --s1:0 2px 8px rgba(0,0,0,.10);--s2:0 8px 32px rgba(0,0,0,.16);
+  --r:10px;--rs:6px;--f:'DM Sans',sans-serif;--sf:'DM Serif Display',serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;max-height:100dvh;overflow:hidden;font-family:var(--f);color:var(--dk);background:var(--lt)}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;overflow-x:hidden}
+
+/* ── TOOLBAR ── */
+#tb{display:flex;align-items:center;gap:2px;padding:0 10px;min-height:44px;background:var(--wh);border-bottom:1px solid var(--bd);flex-shrink:0;box-shadow:var(--s1);z-index:200;flex-wrap:nowrap;overflow:hidden}
+.tb-scroll{display:flex;align-items:center;gap:2px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px 0;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.brand{display:flex;align-items:center;gap:6px;margin-right:8px;padding-right:12px;border-right:1px solid var(--bd);flex-shrink:0}
+.brand svg{width:24px;height:24px}
+.brand b{font-family:var(--sf);font-size:14px;color:var(--g)}
+.sep{width:1px;height:20px;background:var(--bl);margin:0 3px;flex-shrink:0}
+.tb{display:flex;align-items:center;gap:3px;padding:4px 8px;border-radius:var(--rs);border:none;background:transparent;color:var(--md);cursor:pointer;font:500 11px var(--f);transition:background .12s;white-space:nowrap;height:30px;flex-shrink:0}
+.tb:hover{background:var(--lt)}
+.tb.on{background:var(--gp);color:var(--g)}
+.tb.pri{background:var(--g);color:#fff;font-weight:700;font-size:12px;padding:5px 12px}
+.tb.pri:hover{background:var(--gd)}
+.tb-reset-house{color:var(--rd);padding:4px 7px}
+.tb-reset-house:hover{background:#fdecea;color:#a82315}
+[data-tip]{position:relative}
+[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 6px);bottom:auto;background:var(--dk);color:#fff;font-size:10px;padding:5px 9px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;z-index:50000;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:min(280px,70vw);text-align:center;line-height:1.25;white-space:normal}
+[data-tip]:hover::after{opacity:1}
+
+/* ── MAIN ── */
+#main{display:flex;flex:1;min-height:0;overflow:hidden;align-items:stretch}
+#ca{flex:1;position:relative;background:#d8dde2;overflow:hidden;min-width:0;min-height:0}
+canvas{display:block;width:100%;height:100%}
+/* Touch: Browser-Scroll/Gesten nicht übernehmen — Ziehen/Zoom im Planer */
+#cv{touch-action:none;-webkit-tap-highlight-color:transparent}
+
+/* floor tabs */
+#ftabs{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:0;background:rgba(255,255,255,.93);border-radius:22px;padding:3px;box-shadow:var(--s2);backdrop-filter:blur(8px);z-index:5}
+.ft{padding:5px 16px;border-radius:18px;border:none;cursor:pointer;font:600 11px var(--f);color:var(--gy);background:transparent;transition:all .18s;letter-spacing:.02em}
+.ft.on{background:var(--g);color:#fff;box-shadow:0 2px 8px rgba(44,95,46,.3)}
+.ft:disabled{opacity:.35;pointer-events:none}
+
+/* storey toggle */
+#stog{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:2px;max-width:min(340px,calc(100vw - 24px));background:rgba(255,255,255,.9);border-radius:20px;padding:3px;box-shadow:var(--s1)}
+.stb{padding:4px 10px;border-radius:16px;border:none;cursor:pointer;font:600 10px var(--f);color:var(--gy);background:transparent;transition:all .18s}
+.stb.on{background:var(--g);color:#fff}
+
+/* compass */
+#compass{position:absolute;bottom:48px;right:14px;width:72px;height:72px;background:rgba(255,255,255,.92);border-radius:50%;box-shadow:var(--s2);backdrop-filter:blur(6px);cursor:pointer;user-select:none}
+
+/* zoom + Kurzhilfe unten links */
+#zc-wrap{position:absolute;bottom:10px;left:10px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#hint-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#hint-wrap:not(.open) #hint{display:none!important}
+#hint-wrap.open #hint{
+  display:block;position:relative;left:0;transform:none;
+  background:rgba(29,29,31,.9);color:rgba(255,255,255,.92);font-size:9px;padding:8px 10px;border-radius:12px;
+  max-width:min(360px,calc(100vw - 72px));white-space:normal;text-align:left;line-height:1.35;
+  pointer-events:none;backdrop-filter:blur(8px);box-shadow:var(--s2);
+}
+.zb-hint{font-weight:800;font-size:12px;color:var(--g);line-height:1}
+#zc{display:flex;flex-direction:column;gap:2px}
+.zb{width:26px;height:26px;background:rgba(255,255,255,.92);border:1px solid var(--bd);border-radius:var(--rs);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--md);box-shadow:var(--s1)}
+.zb:hover{background:var(--lt)}
+.zb-fit{padding:0}
+.zb-fit svg{display:block}
+
+/* ── SIDEBAR (kompakt, Tabs — eine Ebene, kein Endlos-Scroll) ── */
+#sb{width:min(268px,30vw);min-width:220px;background:var(--wh);border-left:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;min-height:0;align-self:stretch;box-shadow:-4px 0 24px rgba(0,0,0,.04)}
+.sh{padding:5px 8px 4px;border-bottom:1px solid var(--bl);flex-shrink:0}
+.sh h3{font-size:12px;font-weight:650;letter-spacing:-.02em}
+.sh p{font-size:8px;color:var(--gy);margin-top:1px}
+.sh-brand{margin-top:6px;font-size:9px}
+.sh-brand a{color:var(--g);font-weight:700;letter-spacing:.06em;text-decoration:none}
+.sh-brand a:hover{text-decoration:underline}
+.sb-seg{display:flex;flex-direction:column;gap:3px;padding:5px 6px;background:var(--lt);border-bottom:1px solid var(--bl);flex-shrink:0}
+.sb-seg button{flex:0 0 auto;width:100%;margin:0;padding:6px 8px;border:1px solid transparent;border-radius:9px;background:transparent;font:600 10px var(--f);color:var(--md);cursor:pointer;transition:background .15s,color .15s,border-color .15s;text-align:left;line-height:1.2}
+.sb-seg button.on{background:var(--wh);color:var(--g);box-shadow:0 1px 4px rgba(0,0,0,.08);border-color:rgba(44,95,46,.28)}
+.sb-tab-main{display:block;font-weight:650}
+.sb-tab-sub{display:block;font:500 8px var(--f);color:var(--gy);margin-top:2px;line-height:1.15}
+.sb-seg button.on .sb-tab-sub{color:var(--gd);opacity:.9}
+.sb-panels{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.sb-panel{display:none;flex-direction:column;min-height:0;overflow:hidden;padding:0}
+.sb-panel.on{display:flex}
+.sb-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:3px 6px 4px}
+.ss{padding:0 0 6px;border-bottom:none;margin-bottom:4px}
+.ss:last-child{margin-bottom:0;padding-bottom:0}
+.ss-bd{padding-bottom:6px;border-bottom:1px solid var(--bl);margin-bottom:6px}
+.sl{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--gy);margin-bottom:4px}
+.fr{display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.fr label{font-size:10px;color:var(--gy);flex:0 0 50px}
+.fr input[type=number],.fr input[type=range],.fr select{flex:1;padding:4px 6px;border:1px solid var(--bd);border-radius:var(--rs);font:12px var(--f);color:var(--dk);background:var(--wh)}
+@media (max-width:700px){
+  .fr input[type=number],.fr input[type=range],.fr select{font-size:16px}
+}
+.fr input:focus,.fr select:focus{outline:none;border-color:var(--g)}
+.fr input[type=range]{padding:0;height:8px}
+.fu{font-size:10px;color:var(--gy);flex:0 0 16px;text-align:right}
+.btn{width:100%;padding:7px 10px;border-radius:var(--rs);border:1px solid var(--bd);background:var(--wh);color:var(--md);font:500 11px var(--f);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;margin-bottom:4px;transition:all .12s}
+.btn:hover{background:var(--lt);border-color:var(--g);color:var(--g)}
+.btn.danger{border-color:var(--rd);color:var(--rd)}
+.btn.danger:hover{background:#fdecea}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.btn.pri:hover{background:var(--gd)}
+
+/* module / span display */
+.mrow{display:flex;gap:3px;margin-top:4px}
+.mc{flex:1;background:var(--gp);border-radius:var(--rs);padding:4px 2px;text-align:center}
+.mc span:first-child{display:block;font:600 14px var(--sf);color:var(--g)}
+.mc span:last-child{font-size:8px;color:var(--gy)}
+.span-badge{display:inline-flex;align-items:center;gap:6px;margin-top:6px}
+.span-cls{background:var(--g);color:#fff;border-radius:var(--rs);padding:3px 10px;font:700 13px var(--sf)}
+.span-info{font-size:10px;color:var(--gy);line-height:1.4}
+
+/* Katalog: kompaktes Raster — alles sichtbar ohne Scroll (6 Außen-Elemente + ggf. Dach) */
+.cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:2px 0 4px;overflow:visible;max-height:none}
+.cat-card{border:1.5px solid var(--bd);border-radius:var(--rs);padding:7px 5px 6px;cursor:pointer;transition:all .15s;background:var(--wh);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
+.cat-card:hover{border-color:var(--g);background:var(--gp)}
+.cat-card.on{border-color:var(--g);background:var(--gp);box-shadow:0 0 0 2px rgba(44,95,46,.2)}
+.cat-card.invalid{opacity:.4;pointer-events:none}
+.cat-icon{font-size:17px;line-height:1;margin:0}
+.cat-short{font-size:10px;font-weight:800;color:var(--g);letter-spacing:.02em;line-height:1.1}
+.cat-name{font-size:8px;font-weight:600;color:var(--dk);line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cat-dim{font-size:7px;color:var(--gy);line-height:1.1}
+.cat-rule{font-size:7px;color:var(--or);margin-top:1px;line-height:1.15}
+.cat-foot{font-size:8px;color:var(--gy);margin-top:6px;line-height:1.35}
+
+/* bracing status */
+.brace-row{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.bwall{flex:1;min-width:60px;border-radius:var(--rs);padding:4px 5px;text-align:center;font-size:9px;font-weight:600;border:1.5px solid transparent}
+.bwall.ok{background:#e8f5e9;border-color:#4caf50;color:#2e7d32}
+.bwall.warn{background:#fff8e1;border-color:#ffc107;color:#e65100}
+.bwall.err{background:#fdecea;border-color:#f44336;color:#c62828}
+
+/* wall list — begrenzt, nur hier ggf. Mini-Scroll */
+#wlist{max-height:min(18vh,120px);overflow-y:auto;flex-shrink:0}
+.wi{display:flex;align-items:center;gap:4px;padding:4px 6px;border-radius:var(--rs);cursor:pointer;margin-bottom:2px}
+.wi:hover{background:var(--lt)}
+.wi.on{background:var(--gp)}
+.wdot{width:6px;height:6px;border-radius:50%;background:var(--md);flex-shrink:0}
+.wdot.on{background:var(--g)}
+.winfo{flex:1}
+.wname{font-size:10px;font-weight:500}
+.wlen{font-size:9px;color:var(--gy)}
+.wdel{padding:1px 4px;border-radius:3px;border:none;background:transparent;cursor:pointer;font-size:12px;color:var(--gy)}
+.wdel:hover{background:#fdecea;color:var(--rd)}
+
+#oplist{max-height:min(16vh,88px);overflow-y:auto;flex-shrink:0}
+.opi{display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:var(--rs);cursor:pointer;margin-bottom:2px}
+.opi:hover{background:var(--lt)}
+.opi.on{background:var(--gp)}
+.op-ico{font-size:14px;flex-shrink:0}
+.op-info{flex:1}
+.op-name{font-size:10px;font-weight:600}
+.op-sub{font-size:9px;color:var(--gy)}
+.op-del{padding:1px 4px;border-radius:3px;border:none;background:transparent;cursor:pointer;font-size:12px;color:var(--gy)}
+.op-del:hover{background:#fdecea;color:var(--rd)}
+
+#apply-box{padding:5px 8px;background:linear-gradient(180deg,var(--gp),#fff);border-top:1px solid rgba(44,95,46,.25);flex-shrink:0;z-index:3;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+#apply-box h4{font-size:8px;font-weight:700;color:var(--g);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+#apply-box p{font-size:8px;color:var(--gy);margin-bottom:6px;line-height:1.35;display:none}
+#apply-box .btn{margin-bottom:0;padding:7px 8px;font-size:11px}
+
+/* material pills (SnapHouse-Stil) */
+.mat-row{display:flex;gap:6px;margin-top:4px}
+.mat-pill{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 5px;border-radius:var(--rs);border:1.5px solid var(--bd);background:var(--wh);cursor:pointer;font:600 9px var(--f);color:var(--md);transition:all .15s}
+.mat-pill:hover{border-color:var(--g);background:var(--gp)}
+.mat-pill.on{border-color:var(--g);background:var(--gp);color:var(--g);box-shadow:0 0 0 2px rgba(44,95,46,.15)}
+.mat-ball{width:22px;height:22px;border-radius:50%;flex-shrink:0;border:1px solid rgba(0,0,0,.08)}
+.mat-ball.osb{background:radial-gradient(circle at 28% 28%,rgba(255,255,255,.34),transparent 40%),linear-gradient(135deg,#c58c45 0%,#a36a2f 55%,#cf9950 100%)}
+.mat-ball.ply{background:radial-gradient(circle at 28% 28%,rgba(255,255,255,.32),transparent 40%),linear-gradient(135deg,#d8ad66 0%,#bd8c46 55%,#e0b96f 100%)}
+
+#coach{font-size:7px;color:var(--g);line-height:1.3;margin-top:2px;padding:4px 6px;background:linear-gradient(135deg,rgba(232,241,232,.92),rgba(245,250,245,.88));border-radius:var(--rs);border:1px solid rgba(44,95,46,.18);max-height:2.5em;overflow:hidden}
+#coach b{color:var(--gd)}
+.ck-compact{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px}
+.ck-mini{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--md);cursor:pointer;user-select:none}
+.ck-mini input{accent-color:var(--g);margin:0}
+
+/* checkbox row */
+.ckrow{display:flex;align-items:flex-start;gap:8px;margin-top:8px;padding:8px;border-radius:var(--rs);background:var(--lt);border:1px solid var(--bl)}
+.ckrow input{margin-top:2px;accent-color:var(--g)}
+.ckrow label{font-size:10px;color:var(--md);line-height:1.4;cursor:pointer}
+
+/* guide drawer */
+.guide-back{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:150;display:none;backdrop-filter:blur(3px)}
+.guide-back.open{display:block}
+.guide-drawer{position:fixed;top:0;right:0;width:min(400px,94vw);height:100%;background:var(--wh);z-index:160;box-shadow:-8px 0 40px rgba(0,0,0,.12);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.guide-drawer.open{transform:translateX(0)}
+.guide-head{padding:16px 18px;border-bottom:1px solid var(--bd);background:linear-gradient(180deg,var(--gp),var(--wh))}
+.guide-head h2{font-family:var(--sf);font-size:17px;color:var(--g);margin-bottom:4px}
+.guide-head p{font-size:11px;color:var(--gy)}
+.guide-body{flex:1;overflow-y:auto;padding:12px 14px}
+.gstep{display:flex;gap:10px;margin-bottom:14px;padding:12px;border-radius:12px;border:1px solid var(--bl);background:var(--wh);transition:border-color .15s}
+.gstep:hover{border-color:rgba(44,95,46,.35)}
+.gstep-num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--g);color:#fff;font:700 12px var(--f);display:flex;align-items:center;justify-content:center}
+.gstep h4{font-size:12px;margin-bottom:4px;color:var(--dk)}
+.gstep p{font-size:10px;color:var(--gy);line-height:1.5}
+.guide-foot{padding:12px 14px;border-top:1px solid var(--bd);display:flex;gap:8px}
+.guide-foot .btn{margin:0;flex:1}
+
+/* welcome pulse */
+.welcome-ov{position:fixed;inset:0;z-index:180;background:linear-gradient(145deg,rgba(29,29,31,.55),rgba(44,95,46,.25));display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)}
+.welcome-ov.open{display:flex}
+.welcome-card{max-width:440px;background:var(--wh);border-radius:18px;padding:26px 24px;box-shadow:var(--s2);text-align:center}
+.welcome-card h2{font-family:var(--sf);font-size:22px;color:var(--g);margin-bottom:8px}
+.welcome-card p{font-size:12px;color:var(--gy);line-height:1.55;margin-bottom:16px}
+.welcome-card .btn.pri{margin:0 auto;max-width:220px}
+
+/* statusbar */
+#stb{height:22px;background:var(--dk);color:rgba(255,255,255,.65);font-size:8px;display:flex;align-items:center;padding:0 8px;gap:12px;flex-shrink:0}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+
+kbd{display:inline-block;padding:1px 4px;background:var(--lt);border:1px solid var(--bd);border-radius:3px;font-size:9px;color:var(--gy)}
+
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(4px)}
+.ov.open{display:flex}
+.mb{background:#fff;border-radius:14px;padding:22px;width:420px;max-width:94vw;box-shadow:var(--s2)}
+.mb h2{font-family:var(--sf);font-size:18px;margin-bottom:5px}
+.mb p{font-size:11px;color:var(--gy);margin-bottom:10px;line-height:1.5}
+.mb textarea{width:100%;height:160px;border:1px solid var(--bd);border-radius:var(--rs);padding:8px;font-family:monospace;font-size:10px;resize:none}
+.mact{display:flex;gap:6px;margin-top:10px;justify-content:flex-end}
+
+/* Mobile nur: volle Zeichenfläche, Seitenleiste = Bottom-Sheet + Dock (Desktop unverändert) */
+.plan-mb-only{display:none!important}
+@media (max-width:700px){
+  :root{
+    --plan-mb-stb:22px;
+    --plan-mb-dock:52px;
+    --plan-mb-stack:calc(var(--plan-mb-stb) + var(--plan-mb-dock) + env(safe-area-inset-bottom, 0px));
+  }
+  #main{flex:1;min-height:0;flex-direction:column;position:relative}
+  /* #ca nutzt die komplette Fläche unter der Toolbar; #sb liegt per fixed darüber */
+  #ca{flex:1;min-height:0;width:100%;min-height:min(200px,35dvh)}
+  #sb{
+    position:fixed;
+    left:0;right:0;
+    bottom:var(--plan-mb-stack);
+    z-index:156;
+    width:100%!important;
+    min-width:0!important;
+    max-height:min(82svh,calc(100dvh - 56px));
+    border-left:none;
+    border-radius:16px 16px 0 0;
+    box-shadow:0 -12px 40px rgba(0,0,0,.2);
+    transform:translateY(108%);
+    transition:transform .32s cubic-bezier(.2,.85,.2,1),visibility 0s linear .35s;
+    visibility:hidden;
+    pointer-events:none;
+  }
+  #app.plan-mb-panel-open #sb{
+    transform:translateY(0);
+    transition:transform .32s cubic-bezier(.2,.85,.2,1),visibility 0s;
+    visibility:visible;
+    pointer-events:auto;
+  }
+  #plan-mb-backdrop.plan-mb-only{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:154;
+    background:rgba(0,0,0,.36);
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  #app.plan-mb-panel-open #plan-mb-backdrop.plan-mb-only{display:block!important}
+  #plan-mb-dock.plan-mb-only{
+    display:flex!important;
+    align-items:stretch;
+    gap:4px;
+    position:fixed;
+    left:0;right:0;
+    bottom:calc(var(--plan-mb-stb) + env(safe-area-inset-bottom, 0px));
+    height:var(--plan-mb-dock);
+    padding:6px 8px;
+    z-index:158;
+    background:rgba(255,255,255,.96);
+    border-top:1px solid var(--bd);
+    box-shadow:0 -4px 20px rgba(0,0,0,.08);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .plan-mb-dock-btn,.plan-mb-dock-tab,.plan-mb-dock-more{
+    flex:1;
+    min-width:0;
+    border:none;
+    border-radius:10px;
+    font:700 10px var(--f);
+    cursor:pointer;
+    touch-action:manipulation;
+    padding:6px 4px;
+    background:var(--lt);
+    color:var(--md);
+  }
+  .plan-mb-dock-btn.on,.plan-mb-dock-tab{background:var(--gp);color:var(--g)}
+  .plan-mb-dock-tab{background:var(--g);color:#fff}
+  .plan-mb-dock-more{flex:0 0 auto;min-width:52px;background:var(--wh);border:1px solid var(--bd);color:var(--g)}
+  #stb{padding-bottom:env(safe-area-inset-bottom,0);min-height:calc(var(--plan-mb-stb) + env(safe-area-inset-bottom,0))}
+  #zc-wrap{bottom:calc(10px + var(--plan-mb-stack))}
+  #compass{bottom:calc(48px + var(--plan-mb-stack));width:60px;height:60px;right:10px}
+  #ftabs{top:max(6px, env(safe-area-inset-top, 0px))}
+  #stog{top:max(6px, env(safe-area-inset-top, 0px));left:6px}
+  #hint-wrap.open #hint{max-width:calc(100vw - 24px);font-size:8px}
+  .fr select,.fr input[type=range]{min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:rgba(44,95,46,.12)}
+  #ispan,#isys,#iroof,#wh-eg,#wh-og{min-height:44px;font-size:16px}
+  #tb{min-height:42px;padding:0 6px;padding-top:max(0px, env(safe-area-inset-top, 0px))}
+  .tb{height:32px;font-size:10px}
+  .tb.pri{font-size:11px;padding:5px 8px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOOLBAR -->
+<div id="tb">
+  <div class="brand">
+    <svg viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="6" fill="#2C5F2E"/><path d="M5 16L14 7L23 16V23H17V18H11V23H5V16Z" fill="white"/></svg>
+    <b>Grundriss-Editor</b>
+  </div>
+  <div class="tb-scroll">
+  <button class="tb on" id="t-sel" onclick="setTool('select')" data-tip="Verschieben (V): Weiße Griffe sitzen auf dem Innenraster (60&nbsp;cm); Außenwand wächst nach außen. ↔ Länge · ↕ Spannweite. Leere Fläche ziehen = Ansicht schieben. Entf = löschen." title="Verschieben — Innenmaße und Elemente">▶ Verschieben</button>
+  <button class="tb" id="t-inner" onclick="setTool('inner')" data-tip="Innenwand (W): Erster Klick Start, zweiter Klick Ende (60-cm-Raster). Shift = orthogonal. Danach Verschieben (V) zum Editieren.">— Innenwand</button>
+  <button class="tb" id="t-delwall" onclick="deleteZwischenwandOrHint()" data-tip="Löscht die markierte Innenwand oder Fenster/Tür (wie Entf). Ohne Markierung: Tab Innenwände, Element wählen.">🗑 Löschen</button>
+  <button class="tb" id="t-opening" onclick="setTool('opening')" data-tip="Fenster &amp; Türen (O): Typ im Seiten-Tab wählen, dann Wand- oder Dachfläche antippen.">🪟 Fenster/Tür</button>
+  <div class="sep"></div>
+  <button class="tb" onclick="undo()" data-tip="Rückgängig: Strg+Z">↩</button>
+  <button class="tb" onclick="redo()" data-tip="Wiederholen: Strg+Y">↪</button>
+  <button type="button" class="tb tb-reset-house" id="tb-reset-house" onclick="resetHouseToDefaults()" data-tip="Setzt Außenmaße, Innenwände und Öffnungen auf den Startzustand zurück (Rückgängig: Strg+Z)" title="Haus löschen">
+    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2.5 22.5 21H1.5L12 2.5z"/></svg>
+  </button>
+  <div class="sep"></div>
+  <button class="tb on" id="btn-grid" onclick="toggleGrid()" data-tip="60-cm-Raster ein/aus">Raster</button>
+  <button class="tb on" id="btn-dim" onclick="toggleDims()" data-tip="Bemaßung ein/aus">Maße</button>
+  <div class="sep"></div>
+  <button class="tb" onclick="showExport()" data-tip="Grundriss als JSON">↑ Export</button>
+  <button class="tb" onclick="openGuide()" data-tip="Kurze Plan-Hilfe">?</button>
+  <button class="tb pri" onclick="applyToConf()" data-tip="Übernimmt Maße, Wände und Öffnungen in den 3D-Konfigurator.">✓ Übernehmen &amp; Bauen</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+<div id="ca">
+  <canvas id="cv" tabindex="-1" title="Zeichenfläche — Klick fokussiert Tastatur (V/W/O, Entf)"></canvas>
+
+  <!-- floor tabs -->
+  <div id="ftabs">
+    <button class="ft on" id="ft-eg" onclick="switchFloor('eg')">EG</button>
+    <button class="ft" id="ft-og" onclick="switchFloor('og')">OG</button>
+    <button class="ft" id="ft-roof" onclick="switchFloor('roof')">Dach</button>
+  </div>
+
+  <!-- storey count -->
+  <div id="stog">
+    <button class="stb on" id="st1" onclick="setStoreys(1)" title="Nur Erdgeschoss planen">1 Etage</button>
+    <button class="stb" id="st2" onclick="setStoreys(2)" title="Erdgeschoss + Obergeschoss">2 Etagen</button>
+    <button class="stb" id="st-del-og" onclick="deleteUpperFloor()" style="display:none;margin-left:4px;padding:4px 8px" title="Obergeschoss leeren und auf eine Etage wechseln">OG löschen</button>
+  </div>
+
+  <!-- compass -->
+  <canvas id="compass" width="72" height="72" onclick="rotateNorth()" title="Norden drehen"></canvas>
+
+  <!-- Kurzhilfe (nur auf „?“) + Zoom + Ansicht einpassen zwischen +/− -->
+  <div id="zc-wrap">
+    <div id="hint-wrap">
+      <div id="hint" role="status" aria-live="polite"></div>
+      <button type="button" class="zb zb-hint" id="hint-toggle" aria-expanded="false" aria-controls="hint">?</button>
+    </div>
+    <div id="zc">
+      <div class="zb" onclick="zoomIn()">+</div>
+      <div class="zb zb-fit" id="btn-fit-center" onclick="fitView()" data-tip="Ganzen Grundriss in der Zeichenfläche einpassen (Leertaste)" title="Ansicht einpassen">
+        <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" fill="rgba(44,95,46,.12)" stroke="rgba(0,0,0,.12)" stroke-width="1"/>
+          <path d="M12 6l1.8 4.3H10.2L12 6z" fill="#2C5F2E"/>
+          <path d="M12 18l-1.6-3.8h3.2L12 18z" fill="#aaa"/>
+          <circle cx="12" cy="12" r="1.1" fill="#2C5F2E"/>
+        </svg>
+      </div>
+      <div class="zb" onclick="zoomOut()">−</div>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sb">
+  <div class="sh">
+    <h3 id="sh-title">Grundriss</h3>
+    <p id="sh-ctx">WikiHouse Skylark 250</p>
+    <div class="sh-brand"><a href="https://www.herrmann-sarl.fr" target="_blank" rel="noopener noreferrer">HERRMANN</a> · SnapHouse</div>
+    <div id="coach"><b>Navigation:</b> <strong>Haus</strong> = Außenmaße &amp; System · <strong>Innenwände</strong> = Zwischenwände &amp; Stabilität · <strong>Fenster &amp; Türen</strong> = einfügen. Raster 60&nbsp;cm.</div>
+  </div>
+
+  <div class="sb-seg" role="tablist" aria-label="Seitenleiste — Bereiche">
+    <button type="button" class="on" id="sb-tab-haus" role="tab" aria-selected="true" onclick="setSbTab('haus')" title="Außenmaße, System Skylark, Dach, Etagen, Material">
+      <span class="sb-tab-main">Haus</span>
+      <span class="sb-tab-sub">Maße, System, Dach, Etagen</span>
+    </button>
+    <button type="button" id="sb-tab-plan" role="tab" aria-selected="false" onclick="setSbTab('plan')" title="Hier zeichnen und bearbeiten Sie Innenwände; Aussteifung prüfen">
+      <span class="sb-tab-main">Innenwände</span>
+      <span class="sb-tab-sub">Zwischenwände · Aussteifung</span>
+    </button>
+    <button type="button" id="sb-tab-oeffn" role="tab" aria-selected="false" onclick="setSbTab('oeffn')" title="Fenster, Türen und Dachfenster aus dem Katalog setzen">
+      <span class="sb-tab-main">Fenster &amp; Türen</span>
+      <span class="sb-tab-sub">Katalog &amp; platzierte Elemente</span>
+    </button>
+  </div>
+
+  <div class="sb-panels">
+    <div id="sb-panel-haus" class="sb-panel on" role="tabpanel">
+      <div class="sb-scroll">
+        <div class="ss ss-bd" id="s-build-opts">
+          <div class="sl">Material</div>
+          <div class="mat-row">
+            <button type="button" class="mat-pill on" id="mat-osb" onclick="setMaterial('osb')"><span class="mat-ball osb"></span>OSB</button>
+            <button type="button" class="mat-pill" id="mat-ply" onclick="setMaterial('plywood')"><span class="mat-ball ply"></span>Sperrholz</button>
+          </div>
+          <div class="ck-compact">
+            <label class="ck-mini"><input type="checkbox" id="chk-hide-slab" onchange="toggleHideGroundSlab(this.checked)"> EG-Platte aus</label>
+            <label class="ck-mini"><input type="checkbox" id="chk-expert" onchange="toggleExpertMode(this.checked)"> Experte</label>
+          </div>
+        </div>
+        <div class="ss" id="s-outer">
+          <div class="sl">System &amp; Maße</div>
+          <div class="fr"><label>System</label>
+            <select id="isys" onchange="applySystemSelect()"><option value="250">Skylark 250</option><option value="200">Skylark 200</option></select></div>
+          <div class="fr"><label>Spannw. ↕</label>
+            <select id="ispan" onchange="applySystemSelect()"></select></div>
+          <div class="fr"><label>Länge ↔</label>
+            <input type="range" id="ilen" min="2" max="20" value="8" oninput="onLengthSliderInput()" onchange="applySystemSelect()">
+            <span class="fu" id="ilenv" style="flex:0 0 80px;text-align:right;font-size:9px">8×600</span></div>
+          <div class="fr"><label>Dach</label>
+            <select id="iroof" onchange="applyRoofSelect()"></select></div>
+          <div id="pult-row" style="display:none">
+            <div class="fr"><label>Gefälle</label>
+              <div style="flex:1;display:flex;gap:4px">
+                <button type="button" class="stb on" id="btn-gv" onclick="setSlopeDir('vorne')" style="flex:1">Vorne</button>
+                <button type="button" class="stb" id="btn-gh" onclick="setSlopeDir('hinten')" style="flex:1">Hinten</button>
+              </div></div>
+            <div id="pult-wh-br" style="display:none;margin-top:4px">
+              <div class="fr"><label>Pult OG</label>
+                <div style="flex:1;display:flex;gap:4px">
+                  <button type="button" class="stb on" id="btn-ph0" onclick="setWallHPult(0)" style="flex:1;font-size:9px">M+XL</button>
+                  <button type="button" class="stb" id="btn-ph1" onclick="setWallHPult(1)" style="flex:1;font-size:9px">S+L</button>
+                </div></div></div>
+          </div>
+          <div class="sl" style="margin-top:4px">Wandhöhen</div>
+          <div class="fr" id="row-wh-eg"><label>EG</label><select id="wh-eg" onchange="applyWallH()"></select></div>
+          <div class="fr" id="row-wh-og" style="display:none"><label>1.OG</label><select id="wh-og" onchange="applyWallH()"></select></div>
+          <div id="row-wh-pult-top" style="display:none;font-size:9px;color:var(--gy);padding:2px 0">Pult OG: M+XL / S+L bei kleiner Spannweite.</div>
+          <div class="fr"><label>Innen ↔</label><span id="disp-inner-w" style="flex:1;font-weight:600">—</span><span class="fu">m</span></div>
+          <div class="fr"><label>Innen ↕</label><span id="disp-inner-d" style="flex:1;font-weight:600">—</span><span class="fu">m</span></div>
+          <div class="fr"><label>Wand</label><span id="disp-thick" style="flex:1;font-size:10px;color:var(--md)">252 mm</span></div>
+          <div class="span-badge"><span class="span-cls" id="sp-cls">M</span><span class="span-info" id="sp-info">Spannweite<br>System 250</span></div>
+          <div class="mrow">
+            <div class="mc"><span id="mx">8</span><span>Mod. ↔</span></div>
+            <div class="mc"><span id="my">8</span><span>Mod. ↕</span></div>
+            <div class="mc"><span id="me">1</span><span>Etagen</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sb-panel-plan" class="sb-panel" role="tabpanel" hidden>
+      <div class="sb-scroll">
+        <div class="ss ss-bd" id="s-brace">
+          <div class="sl">Aussteifung</div>
+          <div class="brace-row" id="brace-row"></div>
+          <div id="brace-msg" style="font-size:8px;color:var(--gy);margin-top:4px"></div>
+        </div>
+        <div class="ss" style="display:flex;flex-direction:column;min-height:0">
+          <div class="sl">Innenwände (<span id="wc">0</span>)</div>
+          <div id="wlist"></div>
+          <div id="og-copy-panel" style="display:none;font-size:9px;color:var(--dk);padding:6px;background:var(--gp);border-radius:var(--rs);margin-top:4px;border:1px solid rgba(44,95,46,0.2)">
+            <div id="og-copy-title" style="font-weight:600;margin-bottom:4px;color:var(--g)"></div>
+            <label style="display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer"><input type="checkbox" id="og-cpy-walls" checked> <span id="og-cpy-walls-lbl"></span></label>
+            <label style="display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer"><input type="checkbox" id="og-cpy-ops" checked> <span id="og-cpy-ops-lbl"></span></label>
+            <button type="button" class="btn" style="font-size:9px;margin-top:6px;width:100%" id="og-cpy-btn" onclick="applyEgToOgSelection()"></button>
+          </div>
+          <button class="btn" style="font-size:9px;margin-top:6px" onclick="setSbTab('plan');setTool('inner')">+ Wand zeichnen <kbd>W</kbd></button>
+        </div>
+        <div class="ss" id="s-wall" style="display:none">
+          <div class="sl">Wand bearbeiten</div>
+          <div class="fr"><label>Von X</label><input type="number" id="wx1" step="0.1" onchange="applyWallEdit()"><span class="fu">m</span></div>
+          <div class="fr"><label>Von Y</label><input type="number" id="wy1" step="0.1" onchange="applyWallEdit()"><span class="fu">m</span></div>
+          <div class="fr"><label>Bis X</label><input type="number" id="wx2" step="0.1" onchange="applyWallEdit()"><span class="fu">m</span></div>
+          <div class="fr"><label>Bis Y</label><input type="number" id="wy2" step="0.1" onchange="applyWallEdit()"><span class="fu">m</span></div>
+          <button class="btn danger" onclick="deleteSelected()">× Löschen <kbd>Entf</kbd></button>
+        </div>
+        <div class="ss" style="font-size:8px;color:var(--gy);line-height:1.6">
+          <kbd>V</kbd>·<kbd>W</kbd>·<kbd>O</kbd> Werkzeuge · <kbd>Leer</kbd> Ansicht fitten · <kbd>Esc</kbd> abbrechen · <kbd>G</kbd> Raster
+        </div>
+      </div>
+    </div>
+
+    <div id="sb-panel-oeffn" class="sb-panel" role="tabpanel" hidden>
+      <div class="sb-scroll">
+        <div class="ss ss-bd" id="s-cat">
+          <div class="sl">Katalog — <span id="cat-ctx">Wände</span></div>
+          <div class="cat-grid" id="cat-grid"></div>
+        </div>
+        <div class="ss" id="s-ops" style="display:none">
+          <div class="sl">Gesetzt (<span id="op-cnt">0</span>)</div>
+          <div id="oplist"></div>
+        </div>
+        <p class="cat-foot">Typ antippen → Wand/Dach anklicken. <kbd>O</kbd> Werkzeug</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="apply-box">
+    <h4>3D bauen</h4>
+    <p>Export</p>
+    <button class="btn pri" onclick="applyToConf()">Übernehmen &amp; Bauen</button>
+  </div>
+</div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="stb">
+  <span id="st-tool">Verschieben</span>
+  <span id="st-fl" style="color:#6abf6e;font-weight:700">EG</span>
+  <span id="st-xy">X: — · Y: —</span>
+  <span id="st-zoom">Zoom 100%</span>
+  <span id="st-op">Fenster/Türen: 0</span>
+  <span style="margin-left:auto;opacity:.35">SnapHouse Grundriss-Editor v3.3</span>
+</div>
+
+<!-- Mobile: volle Fläche fürs Zeichnen; Dock + ausklappbares Panel -->
+<div id="plan-mb-backdrop" class="plan-mb-only" aria-hidden="true"></div>
+<div id="plan-mb-dock" class="plan-mb-only" role="toolbar" aria-label="Plan Schnellzugriff">
+  <button type="button" class="plan-mb-dock-btn on" id="plan-mb-tab-haus" data-plan-tab="haus">Haus</button>
+  <button type="button" class="plan-mb-dock-btn" id="plan-mb-tab-plan" data-plan-tab="plan">Wände</button>
+  <button type="button" class="plan-mb-dock-btn" id="plan-mb-tab-oeffn" data-plan-tab="oeffn">Fenster</button>
+  <button type="button" class="plan-mb-dock-tab" id="plan-mb-build" onclick="applyToConf()">3D</button>
+  <button type="button" class="plan-mb-dock-more" id="plan-mb-toggle-panel" aria-expanded="false" aria-controls="sb">Panel</button>
+</div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="ov" id="exp-ov" onclick="if(event.target===this)closeExp()">
+  <div class="mb">
+    <h2>Grundriss exportieren</h2>
+    <p>JSON für den SnapHouse Konfigurator</p>
+    <textarea id="exp-ta" readonly spellcheck="false"></textarea>
+    <div class="mact">
+      <button class="btn" style="width:auto" onclick="copyExp()">Kopieren</button>
+      <button class="btn" style="width:auto" onclick="dlExp()">Download</button>
+      <button class="btn" style="width:auto" onclick="closeExp()">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- OK MODAL -->
+<div class="ov" id="ok-ov" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="mb" style="max-width:340px;text-align:center">
+    <div style="font-size:36px;margin-bottom:6px">🏠</div>
+    <h2>Grundriss übernommen!</h2>
+    <p id="ok-msg" style="margin-top:6px"></p>
+    <div class="mact" style="justify-content:center"><button class="btn pri" style="width:auto;padding:8px 24px" onclick="document.getElementById('ok-ov').classList.remove('open')">OK</button></div>
+  </div>
+</div>
+
+<!-- WELCOME (einmalig) -->
+<div class="welcome-ov" id="welcome-ov">
+  <div class="welcome-card">
+    <h2>Willkommen im SnapHouse-Planer</h2>
+    <p>Sie zeichnen den Grundriss auf dem <strong>60-cm-Innenraster</strong> — genau wie WikiHouse Skylark. Wählen Sie Material, Etagen und Öffnungen; der Konfigurator baut daraus Ihr 3D-Haus. Keine Sorge bei Fehlern: <kbd>Strg</kbd>+<kbd>Z</kbd> macht alles rückgängig.</p>
+    <button type="button" class="btn pri" onclick="closeWelcome(true)">Plan starten</button>
+    <button type="button" class="btn" style="margin-top:8px" onclick="closeWelcome(false)">Schließen</button>
+  </div>
+</div>
+
+<!-- GUIDE DRAWER -->
+<div class="guide-back" id="guide-back" onclick="closeGuide()"></div>
+<div class="guide-drawer" id="guide-drawer">
+  <div class="guide-head">
+    <h2>Plan-Hilfe</h2>
+    <p>Kurze Schritte — vom ersten Klick bis zur 3D-Vorschau.</p>
+  </div>
+  <div class="guide-body">
+    <div class="gstep"><div class="gstep-num">1</div><div><h4>Hülle &amp; Etagen</h4><p><strong>System, Spannweite (↕)</strong> und <strong>Länge (↔, 600-mm-Module)</strong> stellen Sie unter <strong>Haus</strong> ein — wie im Haupt-Konfigurator. <strong>1 Etage / 2 Etagen</strong> links oben; „OG löschen“ leert das Obergeschoss.</p></div></div>
+    <div class="gstep"><div class="gstep-num">2</div><div><h4>Material &amp; Sonderfälle</h4><p><strong>OSB</strong> oder <strong>Sperrholz</strong> entspricht der Auswahl im Haupt-Konfigurator. „EG-Bodenplatte ausblenden“ nutzen Sie bei Garage oder Aufstockung auf eine vorhandene Decke.</p></div></div>
+    <div class="gstep"><div class="gstep-num">3</div><div><h4>Räume &amp; Licht</h4><p>Tab <strong>Innenwände</strong>: Start- und Endpunkt für Zwischenwände. Tab <strong>Fenster &amp; Türen</strong>: Typ wählen, dann Wandfläche antippen. Dach-Tab: Dachfenster (Randabstände).</p></div></div>
+    <div class="gstep"><div class="gstep-num">4</div><div><h4>Stabilität</h4><p>Die grünen Badges zeigen die <strong>Aussteifung</strong>. Bei zwei Etagen ist das EG besonders kritisch — der Editor warnt Sie.</p></div></div>
+    <div class="gstep"><div class="gstep-num">5</div><div><h4>3D bauen</h4><p><strong>Übernehmen &amp; Bauen</strong> sendet den Grundriss an den Konfigurator. Export liefert JSON für Archiv oder Support.</p></div></div>
+  </div>
+  <div class="guide-foot">
+    <button type="button" class="btn" onclick="closeGuide()">Schließen</button>
+    <button type="button" class="btn pri" onclick="closeGuide();setTool('inner')">Innenwand zeichnen</button>
+  </div>
+</div>
+
+<script src="snaphouse_planner_i18n.js"></script>
+<script src="snaphouse_openings_policy_shared.js"></script>
+<script>
+(function(){
+'use strict';
+try{var _shls=localStorage.getItem('sh_lang');if(_shls&&/^(de|en|fr|es|pl)$/.test(_shls))window.SH_PLANNER_LANG=_shls;}catch(eShLs){}
+
+function shShared(){ return window.SH_openingsShared; }
+function catMinEdge(c){
+  if(!c)return 1;
+  if(typeof c.minDistanceToCorner==='number')return c.minDistanceToCorner;
+  return c.minEdge!=null?c.minEdge:1;
+}
+
+/* ═══════════════════════════════════════════════════
+   CATALOG  — WikiHouse Skylark (wie snaphouse_openings_catalog_data)
+═══════════════════════════════════════════════════ */
+var CAT = {
+  'win-1': { id:'win-1', type:'window', label:'Fenster 600', short:'F600', icon:'🪟', slots:1, mm:600, minDistanceToCorner:1, expertOnly:false, bracing:true },
+  'win-2': { id:'win-2', type:'window', label:'Fenster 1200', short:'F1200', icon:'🪟', slots:2, mm:1200, minDistanceToCorner:1, expertOnly:false, bracing:true },
+  'win-3': { id:'win-3', type:'window', label:'Fenster 600 hoch', short:'F600H', icon:'🪟', slots:1, mm:600, minDistanceToCorner:1, expertOnly:false, bracing:true },
+  'win-4': { id:'win-4', type:'window', label:'Fenster 1200 hoch', short:'F1200H', icon:'🪟', slots:2, mm:1200, minDistanceToCorner:1, expertOnly:false, bracing:true },
+  'door-1':{ id:'door-1', type:'door',   label:'Tür 1200', short:'T1200', icon:'🚪', slots:2, mm:1200, minDistanceToCorner:1, expertOnly:false, bracing:true },
+  'door-2':{ id:'door-2', type:'door',   label:'Tür 2400', short:'T2400', icon:'🚪', slots:4, mm:2400, minDistanceToCorner:2, expertOnly:true, bracing:true },
+  'sky-s': { id:'sky-s',  type:'skylight',label:'Dachfenster 1200', short:'DF', icon:'☀️', slots:2, mm:1200, minDistanceToCorner:1, expertOnly:false, bracing:false, roofOnly:true },
+};
+
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+var S = {
+  outer:{ x:0, y:0, w:10.2, h:7.8, thick:0.252 },
+  system: '250',
+  span: 'M',
+  lengthModules: 8,
+  roofType: 'saddle',
+  slopeDirection: 'vorne',
+  wallHPult: 0,
+  wallHeights: ['XL','XL','XL'],
+  storeys: 1,
+  material: 'osb',       // 'osb' | 'plywood' — wie SHM.mode im Konfigurator
+  hideGroundSlab: false, // Garage / Aufstockung: untere Bodenplatte nicht darstellen
+  expertMode: false,     // Tür 2400 & expertOnly — gekoppelt an SH_OPENINGS_POLICY.enforceExpertOnly
+  northDir: 0,       // 0=top, 1=right, 2=bottom, 3=left
+  floor: 'eg',
+  innerWalls:{ eg:[], og:[] },
+  // openings: face includes 'roof-front'|'roof-back'|'roof' for skylights
+  openings:{ eg:[], og:[], roof:[] },
+  selId: null,
+  selType: null,     // 'wall' | 'opening'
+  tool: 'select',
+  pendingCat: null,  // catId being placed
+  showGrid: true,
+  showDims: true,
+  zoom: 72, panX: 80, panY: 80,
+  drawing: false, drawStart: null, drawCur: null,
+  innerHover: null,
+  drag: false, dragTarget: null, dragMouse: null, dragSnap: null,
+  hoverFace: null, hoverSlot: -1,  // for opening placement
+  hist: [], fut: [],
+  wc: 0, oc: 0,
+};
+
+var cv = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+var cc = document.getElementById('compass');
+var cctx = cc.getContext('2d');
+var dpr = window.devicePixelRatio || 1;
+/** Gültige Fenster/Tür-Position: grüner Haken; Fallback crosshair (SVG-Cursor nicht überall). */
+var CURSOR_OPENING_OK='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#fff" stroke="#2C5F2E" stroke-width="2"/><path d="M9 17l5 5 10-12" fill="none" stroke="#2C5F2E" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')+'") 16 16, crosshair';
+
+/* ═══════════════════════════════════════════════════
+   SYSTEM / SPAN / GEOMETRIE (wie Konfigurator SHO_panelHTML geo)
+═══════════════════════════════════════════════════ */
+var SLOT_M = 0.6;
+var SYS_THICK = { '250': 0.252, '200': 0.202 };
+var SPAN_MM_250 = { XXS:3000, XS:3600, S:4200, M:4800, L:5400 };
+var SPAN_MM_200 = { XXXS:2400, XXS:3000, XS:3600, S:4200 };
+var WALL_H_OPTS_250 = [['S','S–2100'],['M','M–2400'],['L','L–2700'],['XL','XL–3000']];
+var WALL_H_OPTS_200 = [['S','S–2100'],['M','M–2400'],['L','L–2700']];
+
+function spanMmMap(){
+  return S.system==='200' ? SPAN_MM_200 : SPAN_MM_250;
+}
+function spanInnerWidthM(){
+  var mm = spanMmMap()[S.span];
+  if(!mm) return 4.8;
+  return mm/1000;
+}
+function innerDepthM(){
+  return S.lengthModules * SLOT_M;
+}
+function innerWidthSlots(){
+  return Math.round(spanInnerWidthM()/SLOT_M);
+}
+function isPultRoof(){
+  return S.roofType==='flat10' && S.system!=='200';
+}
+function isSaddleRoof(){
+  return S.roofType==='saddle';
+}
+function isSmallSpan(){
+  return S.span==='XXS'||S.span==='XS'||S.span==='S';
+}
+function normSpanForSystem(){
+  var m=spanMmMap();
+  if(!m[S.span]) S.span = S.system==='200' ? 'S' : 'M';
+}
+function enforceRoofForSystem(){
+  if(S.system==='200' && S.roofType==='flat10') S.roofType='saddle';
+}
+function maxFloors(){
+  return S.system==='200' ? 1 : 2;
+}
+/** resetOrigin: false beim Ziehen der Außenhülle (Position o.x/o.y separat) */
+function deriveOuter(resetOrigin){
+  if(resetOrigin===undefined) resetOrigin=true;
+  normSpanForSystem();
+  enforceRoofForSystem();
+  var ts = SYS_THICK[S.system] || 0.252;
+  /* Plan: Hauslänge (Module) ↔ X, Spannweite ↕ Y — wie im Konfigurator, nur gedreht */
+  var innerAlongX = innerDepthM();
+  var innerAlongY = spanInnerWidthM();
+  S.outer.thick = ts;
+  S.outer.w = innerAlongX + 2*ts;
+  S.outer.h = innerAlongY + 2*ts;
+  /* Innen-NW (x0,y0) exakt auf 0,6-m-Raster: outer = -thick, damit Griffe/Raster kreuzen */
+  if(resetOrigin){ S.outer.x = -ts; S.outer.y = -ts; }
+}
+/** Innenecke (x0,y0) auf nächstes 0,6-m-Raster; Innenwände mitverschieben (Öffnungen = Slots, unverändert). */
+function snapInnerOriginToGrid(){
+  var ts = S.outer.thick;
+  var x0 = S.outer.x + ts;
+  var y0 = S.outer.y + ts;
+  var tx = Math.round(x0 / SLOT_M) * SLOT_M;
+  var ty = Math.round(y0 / SLOT_M) * SLOT_M;
+  var dx = tx - x0;
+  var dy = ty - y0;
+  if(Math.abs(dx) < 1e-9 && Math.abs(dy) < 1e-9) return;
+  S.outer.x += dx;
+  S.outer.y += dy;
+  function sh(arr){ arr.forEach(function(w){ w.x1 += dx; w.y1 += dy; w.x2 += dx; w.y2 += dy; }); }
+  sh(S.innerWalls.eg);
+  sh(S.innerWalls.og);
+}
+function minInnerSpanM(){
+  var m=spanMmMap(), v=1e9;
+  Object.keys(m).forEach(function(k){ v=Math.min(v,m[k]/1000); });
+  return v;
+}
+function nearestSpanKeyForInnerH(ih){
+  var m=spanMmMap(), best=S.span, bestD=1e9;
+  Object.keys(m).forEach(function(k){
+    var vv=m[k]/1000, d=Math.abs(vv-ih);
+    if(d<bestD){ bestD=d; best=k; }
+  });
+  return best;
+}
+function outerFixForHandle(handleId){
+  var b=innerShellBounds();
+  var f={ t:S.outer.thick };
+  if(handleId==='e'||handleId==='se'||handleId==='ne') f.ix0=b.x0;
+  if(handleId==='w'||handleId==='sw'||handleId==='nw') f.ix1=b.x1;
+  if(handleId==='n'||handleId==='nw'||handleId==='ne') f.iy1=b.y1;
+  if(handleId==='s'||handleId==='se'||handleId==='sw') f.iy0=b.y0;
+  /* Mittelkanten: ganze gegenüberliegende Kante fixieren — sonst iw/ih=0 und Länge springt auf Minimum */
+  if(handleId==='e'||handleId==='w'){ f.iy0=b.y0; f.iy1=b.y1; }
+  if(handleId==='n'||handleId==='s'){ f.ix0=b.x0; f.ix1=b.x1; }
+  return f;
+}
+function applyOuterDragMove(wx,wy){
+  var f=S.dragTarget.fix, t=f.t||S.outer.thick;
+  var mx=snap(wx), my=snap(wy);
+  var minW=2*SLOT_M, minH=minInnerSpanM();
+  var ix0=f.ix0!=null?f.ix0:mx;
+  var ix1=f.ix1!=null?f.ix1:mx;
+  var iy0=f.iy0!=null?f.iy0:my;
+  var iy1=f.iy1!=null?f.iy1:my;
+  if(f.ix0!=null&&f.ix1==null) ix1=mx;
+  if(f.ix1!=null&&f.ix0==null) ix0=mx;
+  if(f.iy0!=null&&f.iy1==null) iy1=my;
+  if(f.iy1!=null&&f.iy0==null) iy0=my;
+  if(f.ix0!=null&&f.ix1==null&&ix1<ix0+minW) ix1=ix0+minW;
+  if(f.ix1!=null&&f.ix0==null&&ix0>ix1-minW) ix0=ix1-minW;
+  if(f.iy0!=null&&f.iy1==null&&iy1<iy0+minH) iy1=iy0+minH;
+  if(f.iy1!=null&&f.iy0==null&&iy0>iy1-minH) iy0=iy1-minH;
+  var iwRaw=ix1-ix0, ihRaw=iy1-iy0;
+  S.lengthModules=Math.min(20,Math.max(2,Math.round(iwRaw/SLOT_M)));
+  S.span=nearestSpanKeyForInnerH(ihRaw);
+  var iwQ=S.lengthModules*SLOT_M;
+  var ihQ=spanInnerWidthM();
+  if(f.ix0!=null&&f.ix1==null) ix1=ix0+iwQ;
+  if(f.ix1!=null&&f.ix0==null) ix0=ix1-iwQ;
+  if(f.iy0!=null&&f.iy1==null) iy1=iy0+ihQ;
+  if(f.iy1!=null&&f.iy0==null) iy0=iy1-ihQ;
+  deriveOuter(false);
+  S.outer.x=ix0-t;
+  S.outer.y=iy0-t;
+  snapInnerOriginToGrid();
+  syncGeometrySidebar();
+  updateSpanDisplay();
+  updateBracing();
+  render();
+}
+function hitOuterHandleScreen(sx,sy){
+  var R=14, hs=getOuterHandles();
+  for(var i=hs.length-1;i>=0;i--){
+    var h=hs[i];
+    var dx=sx-h.sx, dy=sy-h.sy;
+    if(dx*dx+dy*dy<=R*R) return h.id;
+  }
+  return null;
+}
+function outerHandleCursor(id){
+  var m={n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize',se:'nwse-resize',nw:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize'};
+  return m[id]||'crosshair';
+}
+function syncGeometrySidebar(){
+  var alongX = innerDepthM();
+  var alongY = spanInnerWidthM();
+  var ts = S.outer.thick;
+  var elW=document.getElementById('disp-inner-w');
+  var elD=document.getElementById('disp-inner-d');
+  var elT=document.getElementById('disp-thick');
+  if(elW) elW.textContent = alongX.toFixed(2).replace('.',',');
+  if(elD) elD.textContent = alongY.toFixed(2).replace('.',',');
+  if(elT) elT.textContent = Math.round(ts*1000)+' mm';
+  var ilen=document.getElementById('ilen');
+  var ilenv=document.getElementById('ilenv');
+  if(ilen){ ilen.value=String(S.lengthModules); ilen.min='2'; ilen.max='20'; }
+  if(ilenv) ilenv.textContent=S.lengthModules+'×600';
+  var isys=document.getElementById('isys');
+  if(isys) isys.value=S.system;
+  var ispan=document.getElementById('ispan');
+  if(ispan) ispan.value=S.span;
+  syncSlopeButtons();
+  syncWallHPultButtons();
+}
+function syncSlopeButtons(){
+  var gv=document.getElementById('btn-gv'), gh=document.getElementById('btn-gh');
+  if(gv) gv.classList.toggle('on',S.slopeDirection==='vorne');
+  if(gh) gh.classList.toggle('on',S.slopeDirection==='hinten');
+}
+function syncWallHPultButtons(){
+  var p0=document.getElementById('btn-ph0'), p1=document.getElementById('btn-ph1');
+  if(p0) p0.classList.toggle('on',S.wallHPult===0);
+  if(p1) p1.classList.toggle('on',S.wallHPult===1);
+}
+function fillSpanSelect(){
+  var sel=document.getElementById('ispan');
+  if(!sel)return;
+  var m=spanMmMap(), prev=S.span;
+  sel.innerHTML='';
+  Object.keys(m).forEach(function(code){
+    var o=document.createElement('option');
+    o.value=code; o.textContent=code+' — '+m[code]+' mm';
+    sel.appendChild(o);
+  });
+  if(m[prev]) sel.value=prev; else { sel.value=S.system==='200'?'S':'M'; S.span=sel.value; }
+}
+function fillRoofSelect(){
+  var sel=document.getElementById('iroof');
+  if(!sel)return;
+  var rt=S.roofType;
+  sel.innerHTML='';
+  function roofLbl(v){return (typeof SH_plannerRoofLabel==='function')?SH_plannerRoofLabel(v):v;}
+  function add(v,l){var o=document.createElement('option');o.value=v;o.text=(l!=null?l:roofLbl(v));sel.appendChild(o);}
+  if(S.system==='200'){
+    add('saddle',roofLbl('saddle'));
+    add('flat1',roofLbl('flat1'));
+    add('flat',roofLbl('flat'));
+  }else{
+    add('saddle',roofLbl('saddle'));
+    add('flat10',roofLbl('flat10'));
+    add('flat',roofLbl('flat'));
+  }
+  var ok=false;
+  for(var i=0;i<sel.options.length;i++) if(sel.options[i].value===rt) ok=true;
+  if(!ok) rt='saddle';
+  sel.value=rt; S.roofType=rt;
+}
+function fillWallHeightSelects(){
+  var opts=S.system==='200'?WALL_H_OPTS_200:WALL_H_OPTS_250;
+  function fillSel(id, val){
+    var s=document.getElementById(id); if(!s)return;
+    s.innerHTML='';
+    opts.forEach(function(p){
+      var o=document.createElement('option');
+      o.value=p[0]; o.textContent=p[1];
+      s.appendChild(o);
+    });
+    if(opts.some(function(p){return p[0]===val;})) s.value=val;
+    else s.value=opts[opts.length-1][0];
+    return s.value;
+  }
+  S.wallHeights[0]=fillSel('wh-eg',S.wallHeights[0]||'XL');
+  S.wallHeights[1]=fillSel('wh-og',S.wallHeights[1]||'XL');
+}
+function refreshWallHeightUI(){
+  var pult=isPultRoof();
+  var rowEg=document.getElementById('row-wh-eg');
+  var rowOg=document.getElementById('row-wh-og');
+  var pultRow=document.getElementById('pult-row');
+  var pultWhBr=document.getElementById('pult-wh-br');
+  var pultHint=document.getElementById('row-wh-pult-top');
+  if(pultRow) pultRow.style.display=pult?'block':'none';
+  if(pultHint) pultHint.style.display=(pult&&S.storeys>=2)?'block':'none';
+  if(!pult){
+    if(rowEg) rowEg.style.display='flex';
+    if(rowOg) rowOg.style.display=(S.storeys>=2)?'flex':'none';
+    if(pultWhBr) pultWhBr.style.display='none';
+    return;
+  }
+  var ss=isSmallSpan();
+  if(pultWhBr) pultWhBr.style.display=ss?'block':'none';
+  if(S.storeys===1){
+    if(rowEg) rowEg.style.display=ss?'none':'none';
+    if(rowOg) rowOg.style.display='none';
+  }else{
+    if(rowEg) rowEg.style.display='flex';
+    if(rowOg) rowOg.style.display='none';
+  }
+}
+function applySystemFromUI(pushHistory){
+  var prev=JSON.stringify({sys:S.system,sp:S.span,lm:S.lengthModules,rf:S.roofType,fl:S.storeys});
+  S.system=document.getElementById('isys').value==='200'?'200':'250';
+  /* Wichtig: fillSpanSelect() leert das <select> — zuvor gewählte Spannweite aus dem DOM lesen,
+     sonst setzt fillSpanSelect nur das alte S.span zurück (Dropdown wirkte „tot“, nur Ziehen ging). */
+  var ispanEl=document.getElementById('ispan');
+  if(ispanEl){
+    var spPick=ispanEl.value;
+    if(spanMmMap()[spPick]) S.span=spPick;
+  }
+  fillSpanSelect();
+  S.span=document.getElementById('ispan').value;
+  S.lengthModules=parseInt(document.getElementById('ilen').value,10)||8;
+  S.lengthModules=Math.min(20,Math.max(2,S.lengthModules));
+  normSpanForSystem();
+  enforceRoofForSystem();
+  if(maxFloors()<2 && S.storeys>1){
+    S.innerWalls.og=[]; S.openings.og=[]; S.storeys=1;
+    syncStoreyUI();
+    if(S.floor==='og') switchFloor('eg');
+  }
+  fillRoofSelect();
+  if(S.roofType!==document.getElementById('iroof').value) document.getElementById('iroof').value=S.roofType;
+  var next=JSON.stringify({sys:S.system,sp:S.span,lm:S.lengthModules,rf:S.roofType,fl:S.storeys});
+  if(pushHistory && prev!==next) pushHist();
+  deriveOuter();
+  fillWallHeightSelects();
+  refreshWallHeightUI();
+  syncGeometrySidebar();
+  updateSpanDisplay(); updateBracing(); fitView();
+}
+function applySystemSelect(){ applySystemFromUI(true); }
+function onLengthSliderInput(){
+  S.lengthModules=parseInt(document.getElementById('ilen').value,10)||8;
+  var v=document.getElementById('ilenv'); if(v) v.textContent=S.lengthModules+'×600';
+  deriveOuter(); syncGeometrySidebar(); updateSpanDisplay(); fitView();
+}
+function applyRoofSelect(){
+  pushHist();
+  S.roofType=document.getElementById('iroof').value;
+  enforceRoofForSystem();
+  if(document.getElementById('iroof').value!==S.roofType) document.getElementById('iroof').value=S.roofType;
+  refreshWallHeightUI();
+  deriveOuter();
+  syncGeometrySidebar();
+  updateSpanDisplay(); updateBracing(); fitView();
+}
+function setSlopeDir(dir){
+  if(S.slopeDirection===dir)return;
+  pushHist();
+  S.slopeDirection=dir==='hinten'?'hinten':'vorne';
+  syncSlopeButtons();
+}
+function setWallHPult(v){
+  v=v===1?1:0;
+  if(S.wallHPult===v)return;
+  pushHist();
+  S.wallHPult=v;
+  syncWallHPultButtons();
+}
+function applyWallH(){
+  var e=document.getElementById('wh-eg'), o=document.getElementById('wh-og');
+  if(e) S.wallHeights[0]=e.value;
+  if(o) S.wallHeights[1]=o.value;
+}
+window.applySystemSelect=applySystemSelect;
+window.applyRoofSelect=applyRoofSelect;
+window.onLengthSliderInput=onLengthSliderInput;
+window.setSlopeDir=setSlopeDir;
+window.setWallHPult=setWallHPult;
+window.applyWallH=applyWallH;
+
+/* ═══════════════════════════════════════════════════
+   WALL FACE UTILS (Außen: top/bottom/left/right; Dach: roof-front/back/roof)
+   Ob/unten & Dach: Slots entlang X = Länge (Module); links/rechts: Spannweite in Slots
+═══════════════════════════════════════════════════ */
+function faceSlots(face){
+  var spanSlots=innerWidthSlots();
+  var lenSlots=S.lengthModules;
+  if(face==='top'||face==='bottom') return lenSlots;
+  if(face==='left'||face==='right') return spanSlots;
+  if(face==='roof-front'||face==='roof-back'||face==='roof') return lenSlots;
+  return 0;
+}
+
+function faceLabel(face){
+  if(face==='roof-front') return 'Dach vorn';
+  if(face==='roof-back') return 'Dach hinten';
+  if(face==='roof') return 'Dachfläche';
+  var dirs = ['N','O','S','W'];
+  var baseMap = {top:0,right:1,bottom:2,left:3};
+  var base = baseMap[face]||0;
+  var idx = (base + 4 - S.northDir) % 4;
+  return dirs[idx];
+}
+function roofFacesForBracing(){
+  if(S.floor!=='roof') return ['top','bottom','left','right'];
+  if(isSaddleRoof()) return ['roof-front','roof-back'];
+  return ['roof'];
+}
+
+function getNorthDirLabel(){
+  if(typeof SH_plannerNorthLabel==='function')return SH_plannerNorthLabel(S.northDir);
+  return ['Oben','Rechts','Unten','Links'][S.northDir];
+}
+
+/* ═══════════════════════════════════════════════════
+   BRACING / DICHTE — gleiche Logik wie SH_openingsShared (Policy-Datei)
+═══════════════════════════════════════════════════ */
+function floorIndexFromKey(floorKey){
+  if(floorKey==='og')return 1;
+  return 0;
+}
+
+/** Vollständige Slot-Zeile für eine Außenwandfläche inkl. optionaler geplanter Öffnung */
+function buildWallArray(face, floorKey, proposed){
+  var total=faceSlots(face);
+  var arr=new Array(total).fill('solid');
+  var ops=floorKey==='roof'?S.openings.roof:S.openings[floorKey];
+  ops.forEach(function(o){
+    if(proposed&&proposed.excludeId&&o.id===proposed.excludeId)return;
+    if(o.face!==face)return;
+    var c=CAT[o.catId];if(!c)return;
+    for(var i=o.slot;i<o.slot+c.slots&&i<total;i++)arr[i]='opening';
+  });
+  if(proposed&&proposed.cat&&proposed.slot>=0){
+    var c=proposed.cat;
+    for(var j=proposed.slot;j<proposed.slot+c.slots&&j<total;j++)arr[j]='opening';
+  }
+  return arr;
+}
+
+function bracingCheck(face, floorKey){
+  var total=faceSlots(face);
+  if(!total)return{status:'ok',msg:''};
+  if(face==='roof'||face==='roof-front'||face==='roof-back')return{status:'ok',msg:''};
+  var shared=shShared();
+  if(!shared)return{status:'warn',msg:(typeof SH_plannerPolicyMissingMsg==='function')?SH_plannerPolicyMissingMsg():'Policy-Datei fehlt (snaphouse_openings_policy_shared.js)'};
+  var arr=buildWallArray(face, floorKey, null);
+  var r=shared.evaluateBracingWall(arr,{
+    floorCount:S.storeys,
+    floorIndex:floorIndexFromKey(floorKey),
+    isRoofFace:false
+  });
+  var st=r.severity==='ok'?'ok':(r.severity==='warn'?'warn':'err');
+  return{status:st,msg:r.msg};
+}
+
+/* ═══════════════════════════════════════════════════
+   CANVAS RESIZE
+═══════════════════════════════════════════════════ */
+function resizeCV(){
+  var el=document.getElementById('ca');
+  var w=el.clientWidth,h=el.clientHeight;
+  cv.width=w*dpr; cv.height=h*dpr;
+  cv.style.width=w+'px'; cv.style.height=h+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  render();
+}
+window.addEventListener('resize',function(){
+  resizeCV();
+  if(!isPlanMobile()){
+    var app=document.getElementById('app');
+    if(app) app.classList.remove('plan-mb-panel-open');
+  }
+});
+if(window.visualViewport) window.visualViewport.addEventListener('resize',function(){ resizeCV(); });
+
+/* ═══════════════════════════════════════════════════
+   COORD UTILS
+═══════════════════════════════════════════════════ */
+function w2s(wx,wy){return{x:wx*S.zoom+S.panX,y:wy*S.zoom+S.panY};}
+function s2w(sx,sy){return{x:(sx-S.panX)/S.zoom,y:(sy-S.panY)/S.zoom};}
+/** clientX/Y → Canvas-Logikpixel (nach ctx.setTransform(dpr)). */
+function clientToCanvasXY(clientX, clientY){
+  var r=cv.getBoundingClientRect();
+  var sx=clientX-r.left, sy=clientY-r.top;
+  var cw=cv.clientWidth||1, rw=r.width||1, ch=cv.clientHeight||1, rh=r.height||1;
+  if(rw>0 && rh>0 && (Math.abs(rw-cw)>0.5 || Math.abs(rh-ch)>0.5)){
+    sx=sx*(cw/rw); sy=sy*(ch/rh);
+  }
+  return {x:sx,y:sy};
+}
+/** Maus oder Touch in Canvas-Logikpixeln — sync mit Vorschau/Slots. */
+function canvasEventXY(e){
+  var tch=(e.touches&&e.touches.length&&e.touches[0])||(e.changedTouches&&e.changedTouches.length&&e.changedTouches[0]);
+  if(tch) return clientToCanvasXY(tch.clientX, tch.clientY);
+  try{
+    if(e.target===cv && typeof e.offsetX==='number' && isFinite(e.offsetX) && typeof e.offsetY==='number' && isFinite(e.offsetY))
+      return {x:e.offsetX,y:e.offsetY};
+  }catch(e0){}
+  return clientToCanvasXY(e.clientX, e.clientY);
+}
+function snap(v){return Math.round(v/0.6)*0.6;}
+function snapS(v){return Math.round(v/0.6);}  // snap to slot index
+function dist(x1,y1,x2,y2){return Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1));}
+function mfmt(m){return m.toFixed(2).replace('.',',')+'m';}
+/** Innenkante der Außenhülle (Innenmaß-Raum) in Weltkoordinaten */
+function innerShellBounds(){
+  var o=S.outer, t=o.thick;
+  return { x0:o.x+t, y0:o.y+t, x1:o.x+o.w-t, y1:o.y+o.h-t };
+}
+/** Senkrechte Abstände eines Punktes zu den vier Innenkanten (L/R/O/U im Plan) */
+function innerClearancesAt(wx,wy){
+  var b=innerShellBounds();
+  return { li:wx-b.x0, re:b.x1-wx, ob:wy-b.y0, un:b.y1-wy };
+}
+function formatClearances4(wx,wy){
+  var c=innerClearancesAt(wx,wy);
+  return 'Rand L'+mfmt(c.li)+' R'+mfmt(c.re)+' O'+mfmt(c.ob)+' U'+mfmt(c.un);
+}
+/** Bezug: Innenecke links-unten (West × Süd) = 0/0 — Abstände nach innen in m */
+function innerOriginSW(){
+  var b=innerShellBounds();
+  return { x:b.x0, y:b.y1 };
+}
+function formatOriginDistances(wx,wy){
+  var b=innerShellBounds();
+  var left=wx-b.x0;
+  var up=b.y1-wy;
+  return '\u2190 '+mfmt(left)+' · \u2191 '+mfmt(up);
+}
+/** Kürzester Abstand der Maus zu einer Innenwand-Linie (Zwischenwand). */
+function minDistToInnerWalls(wx,wy){
+  var walls=S.innerWalls[S.floor];
+  if(!walls||!walls.length)return null;
+  var best=1e9;
+  for(var i=0;i<walls.length;i++){
+    var w=walls[i];
+    var d=ptSeg(wx,wy,w.x1,w.y1,w.x2,w.y2);
+    if(d<best)best=d;
+  }
+  return best;
+}
+function formatInnerWallClearance(wx,wy){
+  var d=minDistToInnerWalls(wx,wy);
+  if(d==null)return '';
+  return 'Zwischenwand \u2265 '+mfmt(d);
+}
+/** Hilfslinien (L von Innen-West und Innen-Süd zur Maus) wie in CAD — zeigt Abstand zu 0/0 */
+function drawOriginTraceTo(wx,wy){
+  var O=innerOriginSW();
+  var p=w2s(wx,wy), pa=w2s(O.x,wy), pb=w2s(wx,O.y);
+  ctx.save();
+  ctx.setLineDash([5,4]);
+  ctx.strokeStyle='rgba(0,113,227,.38)'; ctx.lineWidth=1.35;
+  ctx.beginPath(); ctx.moveTo(pa.x,pa.y); ctx.lineTo(p.x,p.y); ctx.lineTo(pb.x,pb.y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+function hudPill(txt,x,y,h,fill,txcol){
+  ctx.font='bold 10px DM Sans,sans-serif';
+  var tw=ctx.measureText(txt).width+10;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,tw,h,4);else ctx.rect(x,y,tw,h);
+  ctx.fillStyle=fill; ctx.fill();
+  ctx.strokeStyle='rgba(15,23,42,0.32)'; ctx.lineWidth=1.05; ctx.stroke();
+  ctx.fillStyle=txcol; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(txt,x+tw/2,y+h/2+0.5);
+  return tw;
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════════ */
+function render(){
+  var W=cv.clientWidth,H=cv.clientHeight;
+  ctx.clearRect(0,0,W,H);
+  // bg
+  ctx.fillStyle='#d8dde2'; ctx.fillRect(0,0,W,H);
+  if(S.showGrid) drawGrid(W,H);
+  drawOuter(W,H);
+  drawOpenings();
+  drawInnerWalls();
+  if(S.showDims) drawDims();
+  drawPreview();
+  drawSelectedWallClearanceOverlay();
+  drawOuterHandles();
+  drawInnerOriginMarker();
+  drawCompass();
+}
+
+/** PDF/Projektanfrage: Nummern auf dem Plan (W=Innenwand, Ö=Öffnung), nur bei Snapshot mit pdfLabels */
+function drawPdfIndexLabels(){
+  function badge(px, py, text){
+    ctx.save();
+    ctx.font = 'bold 11px DM Sans, Arial, sans-serif';
+    var tw = ctx.measureText(text).width;
+    var rw = Math.max(tw + 10, 22);
+    var rh = 18;
+    var bx = px - rw * 0.5, by = py - rh * 0.5;
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if(typeof ctx.roundRect==='function') ctx.roundRect(bx, by, rw, rh, 5);
+    else ctx.rect(bx, by, rw, rh);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#14532d';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, px, py);
+    ctx.restore();
+  }
+  if(S.floor==='roof'){
+    var ops = S.openings.roof;
+    for(var i = 0; i < ops.length; i++){
+      var op = ops[i], cat = CAT[op.catId];
+      if(!cat) continue;
+      var pos = getOpeningScreenPos(op.face, op.slot, cat);
+      badge(pos.cx, pos.cy - Math.max(14, pos.h * 0.5 + 8), 'Ö' + (i + 1));
+    }
+    return;
+  }
+  var walls = S.innerWalls[S.floor];
+  for(var wi = 0; wi < walls.length; wi++){
+    var w = walls[wi];
+    var mx = (w.x1 + w.x2) * 0.5, my = (w.y1 + w.y2) * 0.5;
+    var sc = w2s(mx, my);
+    badge(sc.x, sc.y, 'W' + (wi + 1));
+  }
+  var ops2 = S.openings[S.floor];
+  for(var oi = 0; oi < ops2.length; oi++){
+    var op2 = ops2[oi], cat2 = CAT[op2.catId];
+    if(!cat2) continue;
+    var pos2 = getOpeningScreenPos(op2.face, op2.slot, cat2);
+    badge(pos2.cx, pos2.cy - Math.max(14, pos2.h * 0.5 + 8), 'Ö' + (oi + 1));
+  }
+}
+
+function drawGrid(W,H){
+  var sw=s2w(0,0),ew=s2w(W,H);
+  ctx.strokeStyle='rgba(44,95,46,.12)'; ctx.lineWidth=0.6;
+  var x0=Math.floor(sw.x/0.6)*0.6,y0=Math.floor(sw.y/0.6)*0.6;
+  for(var x=x0;x<=ew.x+0.6;x+=0.6){var sx=x*S.zoom+S.panX;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();}
+  for(var y=y0;y<=ew.y+0.6;y+=0.6){var sy=y*S.zoom+S.panY;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();}
+  ctx.strokeStyle='rgba(90,110,120,.4)'; ctx.lineWidth=0.8;
+  x0=Math.floor(sw.x/3)*3; y0=Math.floor(sw.y/3)*3;
+  for(var x=x0;x<=ew.x+3;x+=3){var sx=x*S.zoom+S.panX;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke();}
+  for(var y=y0;y<=ew.y+3;y+=3){var sy=y*S.zoom+S.panY;ctx.beginPath();ctx.moveTo(0,sy);ctx.lineTo(W,sy);ctx.stroke();}
+}
+
+function drawOuter(){
+  var o=S.outer,p=w2s(o.x,o.y),pw=o.w*S.zoom,ph=o.h*S.zoom,ts=o.thick*S.zoom;
+  var innerL=p.x+ts, innerT=p.y+ts, innerW=pw-2*ts, innerH=ph-2*ts;
+  // inner floor fill
+  if(S.hideGroundSlab){
+    ctx.save();
+    ctx.fillStyle='#e8e4dc';
+    ctx.fillRect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts);
+    ctx.strokeStyle='rgba(192,57,43,.35)'; ctx.lineWidth=1; ctx.setLineDash([6,4]);
+    ctx.strokeRect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts);
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(192,57,43,.12)';
+    for(var gx=p.x+ts;gx<p.x+pw-ts;gx+=14){ctx.fillRect(gx,p.y+ts,1,ph-2*ts);}
+    ctx.restore();
+    ctx.save(); ctx.font='italic 10px DM Sans,sans-serif'; ctx.fillStyle='rgba(192,57,43,.85)'; ctx.textAlign='center';
+    ctx.fillText('ohne EG-Bodenplatte', p.x+pw/2, p.y+ts+(ph-2*ts)/2);
+    ctx.restore();
+  }else{
+    ctx.fillStyle='#f5ede0'; ctx.fillRect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts);
+  }
+  // wall fill
+  ctx.fillStyle='#d0bf9a';
+  ctx.fillRect(p.x,p.y,pw,ts); ctx.fillRect(p.x,p.y+ph-ts,pw,ts);
+  ctx.fillRect(p.x,p.y,ts,ph); ctx.fillRect(p.x+pw-ts,p.y,ts,ph);
+  // hatch
+  ctx.save();
+  ctx.strokeStyle='rgba(110,90,60,.2)'; ctx.lineWidth=0.5;
+  var step=Math.max(ts/4,3);
+  ctx.beginPath();ctx.rect(p.x,p.y,pw,ph);ctx.rect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts);ctx.clip('evenodd');
+  for(var i=-ph;i<pw+ph;i+=step){ctx.beginPath();ctx.moveTo(p.x+i,p.y);ctx.lineTo(p.x+i+ph,p.y+ph);ctx.stroke();}
+  ctx.restore();
+  // outline
+  ctx.strokeStyle='#1D1D1F'; ctx.lineWidth=1.5; ctx.strokeRect(p.x,p.y,pw,ph);
+  ctx.strokeStyle='rgba(0,0,0,.2)'; ctx.lineWidth=0.8; ctx.strokeRect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts);
+
+  // roof tint / Dachflächen
+  if(S.floor==='roof'){
+    ctx.save();
+    if(isSaddleRoof()){
+      var ry=(innerT+innerT+innerH)/2;
+      ctx.fillStyle='rgba(44,95,46,.09)'; ctx.fillRect(innerL,innerT,innerW,(ry-innerT));
+      ctx.fillStyle='rgba(44,95,46,.14)'; ctx.fillRect(innerL,ry,innerW,innerT+innerH-ry);
+      ctx.strokeStyle='rgba(44,95,46,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+      ctx.strokeRect(innerL,innerT,innerW,innerH); ctx.setLineDash([]);
+      ctx.strokeStyle='rgba(44,95,46,.55)'; ctx.lineWidth=2; ctx.setLineDash([8,5]);
+      ctx.beginPath(); ctx.moveTo(innerL,ry); ctx.lineTo(innerL+innerW,ry); ctx.stroke();
+      ctx.setLineDash([]);
+    }else if(isPultRoof()){
+      var g=S.slopeDirection==='vorne';
+      var grd=ctx.createLinearGradient(innerL,innerT,innerL,innerT+innerH);
+      if(g){ grd.addColorStop(0,'rgba(44,95,46,.12)'); grd.addColorStop(1,'rgba(44,95,46,.05)'); }
+      else { grd.addColorStop(0,'rgba(44,95,46,.05)'); grd.addColorStop(1,'rgba(44,95,46,.12)'); }
+      ctx.fillStyle=grd; ctx.fillRect(innerL,innerT,innerW,innerH);
+      ctx.strokeStyle='rgba(44,95,46,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+      ctx.strokeRect(innerL,innerT,innerW,innerH); ctx.setLineDash([]);
+    }else{
+      ctx.fillStyle='rgba(44,95,46,.08)'; ctx.fillRect(innerL,innerT,innerW,innerH);
+      ctx.strokeStyle='rgba(44,95,46,.45)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+      ctx.strokeRect(innerL,innerT,innerW,innerH); ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  // OG tint
+  if(S.floor==='og'){
+    ctx.save(); ctx.fillStyle='rgba(44,95,46,.05)'; ctx.fillRect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts);
+    ctx.strokeStyle='rgba(44,95,46,.35)'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+    ctx.strokeRect(p.x+ts,p.y+ts,pw-2*ts,ph-2*ts); ctx.setLineDash([]); ctx.restore();
+  }
+
+  // wall face labels (N/S/E/W) — heller Konturzug für Lesbarkeit auf Raster
+  ctx.save(); ctx.font='bold 12px DM Sans,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  function _faceLbl(txt,x,y){
+    ctx.lineJoin='round'; ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.92)';
+    ctx.strokeText(txt,x,y);
+    ctx.fillStyle='#14532d'; ctx.fillText(txt,x,y);
+  }
+  _faceLbl(faceLabel('top'),   p.x+pw/2, p.y-14);
+  _faceLbl(faceLabel('bottom'),p.x+pw/2, p.y+ph+14);
+  _faceLbl(faceLabel('left'),  p.x-14,   p.y+ph/2);
+  _faceLbl(faceLabel('right'), p.x+pw+14, p.y+ph/2);
+  ctx.restore();
+
+  // slot lines on walls (faint)
+  drawSlotGuides(p,pw,ph,ts);
+}
+
+function drawSlotGuides(p,pw,ph,ts){
+  var SLOT=0.6*S.zoom;
+  if(SLOT<6) return;
+  ctx.save(); ctx.strokeStyle='rgba(44,95,46,.18)'; ctx.lineWidth=0.5;
+  var nx=S.lengthModules;
+  for(var i=1;i<nx;i++){
+    var sx=p.x+ts+i*SLOT;
+    ctx.beginPath();ctx.moveTo(sx,p.y);ctx.lineTo(sx,p.y+ts);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sx,p.y+ph-ts);ctx.lineTo(sx,p.y+ph);ctx.stroke();
+  }
+  var ny=innerWidthSlots();
+  for(var j=1;j<ny;j++){
+    var sy=p.y+ts+j*SLOT;
+    ctx.beginPath();ctx.moveTo(p.x,sy);ctx.lineTo(p.x+ts,sy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(p.x+pw-ts,sy);ctx.lineTo(p.x+pw,sy);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawOpenings(){
+  var ops = S.floor==='roof'?S.openings.roof:S.openings[S.floor];
+  ops.forEach(function(op){
+    var cat=CAT[op.catId];
+    if(!cat)return;
+    var sel=(op.id===S.selId&&S.selType==='opening');
+    drawOpening(op,cat,sel);
+  });
+
+  // hover preview when placing
+  if(S.tool==='opening'&&S.pendingCat&&S.hoverFace&&S.hoverSlot>=0){
+    var cat=CAT[S.pendingCat];
+    if(cat){
+      var pv=validateOpeningPlacement(S.hoverFace,S.hoverSlot,cat,S.floor);
+      drawOpeningPreview(S.hoverFace,S.hoverSlot,cat,pv);
+    }
+  }
+}
+
+function getOpeningScreenPos(face,slot,cat){
+  var o=S.outer,p=w2s(o.x,o.y);
+  var pw=o.w*S.zoom,ph=o.h*S.zoom,ts=o.thick*S.zoom;
+  var SLOT=0.6*S.zoom;
+  var catW=cat.slots*SLOT;
+  var cx=0,cy=0,w2=0,h2=0;
+  var innerL=p.x+ts, innerR=p.x+pw-ts, innerT=p.y+ts, innerB=p.y+ph-ts;
+  var ridgeScr=(innerT+innerB)/2;
+  if(face==='top'){ cx=innerL+slot*SLOT+catW/2; cy=p.y+ts/2; w2=catW; h2=ts; }
+  else if(face==='bottom'){ cx=innerL+slot*SLOT+catW/2; cy=p.y+ph-ts/2; w2=catW; h2=ts; }
+  else if(face==='left'){ cy=innerT+slot*SLOT+catW/2; cx=p.x+ts/2; w2=ts; h2=catW; }
+  else if(face==='right'){ cy=innerT+slot*SLOT+catW/2; cx=p.x+pw-ts/2; w2=ts; h2=catW; }
+  else if(face==='roof-front'){ cx=innerL+slot*SLOT+catW/2; cy=innerT+(ridgeScr-innerT)*0.32; w2=catW; h2=ts*1.35; }
+  else if(face==='roof-back'){ cx=innerL+slot*SLOT+catW/2; cy=innerB-(innerB-ridgeScr)*0.32; w2=catW; h2=ts*1.35; }
+  else if(face==='roof'){
+    cx=innerL+slot*SLOT+catW/2;
+    var tRat=S.slopeDirection==='vorne'?0.30:0.70;
+    cy=innerT+(innerB-innerT)*tRat;
+    w2=catW; h2=ts*1.35;
+  }
+  return{cx:cx,cy:cy,w:w2,h:h2};
+}
+
+function drawOpening(op,cat,sel){
+  var pos=getOpeningScreenPos(op.face,op.slot,cat);
+  var cx=pos.cx,cy=pos.cy,ow=pos.w,oh=pos.h;
+    var isHoriz=(op.face==='top'||op.face==='bottom'||op.face==='roof'||op.face==='roof-front'||op.face==='roof-back');
+  ctx.save();
+
+  if(cat.type==='window'){
+    // clear gap in wall
+    ctx.fillStyle='#a8c8e8';
+    ctx.fillRect(cx-ow/2, cy-oh/2, ow, oh);
+    // glass pane lines
+    ctx.strokeStyle=sel?'#0071e3':'#4a90d9'; ctx.lineWidth=sel?2:1.5;
+    ctx.strokeRect(cx-ow/2, cy-oh/2, ow, oh);
+    if(isHoriz){
+      ctx.beginPath();ctx.moveTo(cx-ow/2,cy);ctx.lineTo(cx+ow/2,cy);ctx.stroke();
+    } else {
+      ctx.beginPath();ctx.moveTo(cx,cy-oh/2);ctx.lineTo(cx,cy+oh/2);ctx.stroke();
+    }
+  } else if(cat.type==='door'){
+    // clear gap
+    ctx.fillStyle='#f5ede0';
+    ctx.fillRect(cx-ow/2, cy-oh/2, ow, oh);
+    ctx.strokeStyle=sel?'#0071e3':'#8B4513'; ctx.lineWidth=sel?2:2;
+    ctx.strokeRect(cx-ow/2, cy-oh/2, ow, oh);
+    // swing arc
+    var ar=isHoriz?ow/2:oh/2;
+    var ax=isHoriz?cx-ow/2:cx, ay=isHoriz?cy:cy-oh/2;
+    ctx.strokeStyle=sel?'#0071e3':'rgba(139,69,19,.5)'; ctx.lineWidth=1; ctx.setLineDash([2,2]);
+    ctx.beginPath();
+    if(isHoriz) ctx.arc(ax,ay,ar,0,Math.PI/2);
+    else ctx.arc(ax,ay,ar,0,Math.PI/2);
+    ctx.stroke(); ctx.setLineDash([]);
+  } else if(cat.type==='skylight'){
+    // on roof: shown as hatched rectangle
+    ctx.fillStyle='rgba(173,216,230,.6)'; ctx.fillRect(cx-ow/2,cy-oh/2,ow,oh);
+    ctx.strokeStyle=sel?'#0071e3':'#4a90d9'; ctx.lineWidth=sel?2:1.5; ctx.strokeRect(cx-ow/2,cy-oh/2,ow,oh);
+    ctx.strokeStyle='rgba(74,144,217,.4)'; ctx.lineWidth=0.8;
+    ctx.beginPath();ctx.moveTo(cx-ow/2,cy-oh/2);ctx.lineTo(cx+ow/2,cy+oh/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx+ow/2,cy-oh/2);ctx.lineTo(cx-ow/2,cy+oh/2);ctx.stroke();
+  }
+
+  // label
+  if(S.zoom>=30){
+    ctx.font='bold 9px DM Sans,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    var lbl=cat.mm+'mm';
+    var lx=isHoriz?cx:(op.face==='left'?cx-oh/2-18:cx+oh/2+18);
+    var ly=isHoriz?(op.face==='top'?cy-oh/2-10:cy+oh/2+10):cy;
+    var tw=ctx.measureText(lbl).width+8;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(lx-tw/2,ly-8,tw,15,4);else ctx.rect(lx-tw/2,ly-8,tw,15);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.strokeStyle='rgba(15,23,42,.35)'; ctx.lineWidth=1.1; ctx.stroke();
+    ctx.fillStyle='#020617'; ctx.fillText(lbl,lx,ly+0.5);
+  }
+
+  if(sel){
+    ctx.strokeStyle='#0071e3'; ctx.lineWidth=2.5; ctx.setLineDash([]);
+    ctx.strokeRect(cx-ow/2-2,cy-oh/2-2,ow+4,oh+4);
+  }
+  ctx.restore();
+}
+
+function drawOpeningPreview(face,slot,cat,pv){
+  var ok=pv&&pv.ok,warn=pv&&pv.warn;
+  var pos=getOpeningScreenPos(face,slot,cat);
+  var cx=pos.cx,cy=pos.cy,ow=pos.w,oh=pos.h;
+  ctx.save();
+  ctx.fillStyle=!ok?'rgba(192,57,43,.35)':(warn?'rgba(230,180,50,.38)':'rgba(44,95,46,.35)');
+  ctx.fillRect(cx-ow/2,cy-oh/2,ow,oh);
+  ctx.strokeStyle=!ok?'#c0392b':(warn?'#b8860b':'#2C5F2E'); ctx.lineWidth=2; ctx.setLineDash([4,3]);
+  ctx.strokeRect(cx-ow/2,cy-oh/2,ow,oh); ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawInnerWalls(){
+  if(S.floor==='roof') return;
+  var walls=S.innerWalls[S.floor];
+  walls.forEach(function(w){
+    var sel=(w.id===S.selId&&S.selType==='wall');
+    var p1=w2s(w.x1,w.y1),p2=w2s(w.x2,w.y2);
+    ctx.save();
+    ctx.strokeStyle=sel?'#0071e3':'#3d3d3f'; ctx.lineWidth=sel?3.5:2.5; ctx.lineCap='square';
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();
+    if(!sel){
+      ctx.strokeStyle='rgba(61,61,63,.3)'; ctx.lineWidth=1;
+      var dx=p2.x-p1.x,dy=p2.y-p1.y,l=Math.sqrt(dx*dx+dy*dy);
+      if(l>0){var nx=-dy/l*3,ny=dx/l*3;
+        ctx.beginPath();ctx.moveTo(p1.x+nx,p1.y+ny);ctx.lineTo(p1.x-nx,p1.y-ny);
+        ctx.moveTo(p2.x+nx,p2.y+ny);ctx.lineTo(p2.x-nx,p2.y-ny);ctx.stroke();}
+    }
+    if(sel){drawHandle(p1.x,p1.y,5,'#0071e3');drawHandle(p2.x,p2.y,5,'#0071e3');}
+    // room label if wall has one
+    if(w.label&&S.zoom>20){
+      var mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+      ctx.font='bold 10px DM Sans,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.lineWidth=2.5; ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.strokeText(w.label,mx,my-8);
+      ctx.fillStyle='#1a1a1c'; ctx.fillText(w.label,mx,my-8);
+    }
+    ctx.restore();
+  });
+}
+
+/** Pixel-Abstand Bemaßung ↔ Außenhülle — skaliert mit Zoom, damit nach fitView/Reopen optisch konsistent */
+function dimOuterPadPx(){
+  return Math.max(22, Math.min(52, Math.round(26 + S.zoom * 0.052)));
+}
+function dimInnerLabelPx(){
+  return Math.max(10, Math.min(22, Math.round(12 + S.zoom * 0.03)));
+}
+function drawDims(){
+  var o=S.outer,p=w2s(o.x,o.y),pw=o.w*S.zoom,ph=o.h*S.zoom;
+  var pad=dimOuterPadPx();
+  var DIM_LINE='#1e40af', DIM_TEXT='#020617', DIM_BORDER='rgba(15,23,42,0.38)', DIM_LW=2;
+  ctx.save();
+  ctx.strokeStyle=DIM_LINE; ctx.fillStyle=DIM_TEXT; ctx.lineWidth=DIM_LW;
+  drawDimLine(p.x,p.y-pad,p.x+pw,p.y-pad,mfmt(o.w),false);
+  drawDimLine(p.x-pad,p.y,p.x-pad,p.y+ph,mfmt(o.h),true);
+  // inner wall lengths (+ gewählte Wand: Abstände zur Außen-Innenkante)
+  if(S.floor!=='roof'){
+    S.innerWalls[S.floor].forEach(function(w){
+      ctx.lineWidth=DIM_LW;ctx.strokeStyle=DIM_LINE;
+      var l=dist(w.x1,w.y1,w.x2,w.y2); if(l<0.1)return;
+      var mx=(w.x1+w.x2)/2,my=(w.y1+w.y2)/2,sm=w2s(mx,my);
+      var dx=w.x2-w.x1,dy=w.y2-w.y1,ll=Math.sqrt(dx*dx+dy*dy);
+      var nx=-dy/ll,ny=dx/ll;
+      ctx.font='bold 11px DM Sans,sans-serif';
+      var txt=mfmt(l),tw=ctx.measureText(txt).width+12;
+      var ip=dimInnerLabelPx();
+      var px=sm.x+nx*ip, py=sm.y+ny*ip;
+      ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px-tw/2,py-9,tw,17,5);else ctx.rect(px-tw/2,py-9,tw,17);
+      ctx.fillStyle='#ffffff'; ctx.fill();
+      ctx.strokeStyle=DIM_BORDER;ctx.lineWidth=1.25; ctx.stroke();
+      ctx.fillStyle=DIM_TEXT; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(txt,px,py+0.5);
+      ctx.lineWidth=DIM_LW;
+      var sel=(w.id===S.selId&&S.selType==='wall');
+      if(sel){
+        var sub=formatClearances4(mx,my);
+        ctx.font='bold 10px DM Sans,sans-serif';
+        var tw2=ctx.measureText(sub).width+12;
+        var oy=sm.y+ny*ip+20;
+        var ox=sm.x+nx*ip;
+        ctx.beginPath();if(ctx.roundRect)ctx.roundRect(ox-tw2/2,oy-8,tw2,17,5);else ctx.rect(ox-tw2/2,oy-8,tw2,17);
+        ctx.fillStyle='#ffffff'; ctx.fill();
+        ctx.strokeStyle=DIM_BORDER;ctx.lineWidth=1.25; ctx.stroke();
+        ctx.fillStyle=DIM_TEXT; ctx.textBaseline='middle';
+        ctx.fillText(sub,ox,oy+0.5);
+      }
+    });
+  }
+  ctx.restore();
+}
+
+/** Zusätzliche Abstandszeile wenn Maße aus sind, aber Wand gewählt — nutzbar ohne globale Bemaßung */
+function drawSelectedWallClearanceOverlay(){
+  if(!S.showDims&&S.floor!=='roof'&&S.selId&&S.selType==='wall'){
+    var w=S.innerWalls[S.floor].find(function(x){return x.id===S.selId;});
+    if(!w)return;
+    var mx=(w.x1+w.x2)/2,my=(w.y1+w.y2)/2,sm=w2s(mx,my);
+    var dx=w.x2-w.x1,dy=w.y2-w.y1,ll=Math.sqrt(dx*dx+dy*dy); if(ll<1e-6)return;
+    var nx=-dy/ll,ny=dx/ll;
+    var sub=formatClearances4(mx,my);
+    ctx.save();
+    ctx.font='bold 10px DM Sans,sans-serif';
+    var tw2=ctx.measureText(sub).width+12;
+    var off=Math.max(16, Math.min(32, Math.round(dimInnerLabelPx()*1.45)));
+    var oy=sm.y+ny*off+8, ox=sm.x+nx*off;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(ox-tw2/2,oy-8,tw2,17,5);else ctx.rect(ox-tw2/2,oy-8,tw2,17);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.strokeStyle='rgba(15,23,42,0.38)';ctx.lineWidth=1.25;
+    ctx.stroke();
+    ctx.fillStyle='#020617'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(sub,ox,oy+0.5);
+    ctx.restore();
+  }
+}
+
+function drawDimLine(x1,y1,x2,y2,label,vert){
+  var T=5, DIM='#1e40af', DIM_TX='#020617', BDR='rgba(15,23,42,0.38)', LW=2;
+  ctx.strokeStyle=DIM;
+  ctx.lineWidth=LW;
+  ctx.setLineDash([6,4]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.setLineDash([]);
+  if(vert){
+    ctx.beginPath();ctx.moveTo(x1-T,y1);ctx.lineTo(x1+T,y1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x2-T,y2);ctx.lineTo(x2+T,y2);ctx.stroke();
+    ctx.save();ctx.translate(x1,(y1+y2)/2);ctx.rotate(-Math.PI/2);
+    ctx.font='bold 12px DM Sans,sans-serif';
+    var tw=ctx.measureText(label).width+12, th=17, tcx=0, tcy=-th/2;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-tw/2,tcy,tw,th,5);else ctx.rect(-tw/2,tcy,tw,th);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.strokeStyle=BDR;ctx.lineWidth=1.25; ctx.stroke();
+    ctx.fillStyle=DIM_TX;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,tcy+th/2);ctx.restore();
+  }else{
+    ctx.beginPath();ctx.moveTo(x1,y1-T);ctx.lineTo(x1,y1+T);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x2,y2-T);ctx.lineTo(x2,y2+T);ctx.stroke();
+    var mx=(x1+x2)/2;
+    ctx.font='bold 12px DM Sans,sans-serif';
+    var tw=ctx.measureText(label).width+12, th=17, ty=y1-th-4;
+    ctx.beginPath();if(ctx.roundRect)ctx.roundRect(mx-tw/2,ty,tw,th,5);else ctx.rect(mx-tw/2,ty,tw,th);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.strokeStyle=BDR;ctx.lineWidth=1.25; ctx.stroke();
+    ctx.fillStyle=DIM_TX;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,mx,ty+th/2);
+  }
+}
+
+function drawInnerOriginMarker(){
+  if(S.floor==='roof')return;
+  var O=innerOriginSW();
+  var pt=w2s(O.x,O.y);
+  ctx.save();
+  var L=14;
+  ctx.strokeStyle='#1e4320'; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.moveTo(pt.x-L,pt.y); ctx.lineTo(pt.x+L,pt.y); ctx.moveTo(pt.x,pt.y-L); ctx.lineTo(pt.x,pt.y+L); ctx.stroke();
+  ctx.beginPath(); ctx.arc(pt.x,pt.y,3.5,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#2C5F2E'; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.font='bold 10px DM Sans,sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
+  var lab='0 / 0';
+  ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,.92)'; ctx.strokeText(lab, pt.x+9, pt.y+6);
+  ctx.fillStyle='#14532d'; ctx.fillText(lab, pt.x+9, pt.y+6);
+  ctx.font='600 8px DM Sans,sans-serif'; ctx.fillStyle='rgba(20,83,45,.85)';
+  ctx.fillText('Innenecke W·S', pt.x+9, pt.y+20);
+  ctx.restore();
+}
+
+function drawInnerWallHoverHud(wx,wy){
+  drawOriginTraceTo(wx,wy);
+  var p=w2s(wx,wy);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(p.x,p.y,5,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,113,227,.18)'; ctx.fill();
+  ctx.strokeStyle='#0071e3'; ctx.lineWidth=2; ctx.stroke();
+  var ox=p.x+11, oy=p.y-52;
+  hudPill('0/0  '+formatOriginDistances(wx,wy),ox,oy,16,'#ffffff','#020617');
+  hudPill(formatClearances4(wx,wy),ox,oy+18,16,'#f8fafc','#0f172a');
+  var iw=formatInnerWallClearance(wx,wy);
+  if(iw) hudPill(iw,ox,oy+36,16,'#fffbeb','#854d0e');
+  ctx.restore();
+}
+function drawPreview(){
+  if(S.floor==='roof')return;
+  if(S.tool==='inner'&&!S.drawing&&S.innerHover){
+    drawInnerWallHoverHud(S.innerHover.x,S.innerHover.y);
+    return;
+  }
+  if(!S.drawing||!S.drawStart||!S.drawCur)return;
+  drawOriginTraceTo(S.drawCur.x,S.drawCur.y);
+  var p1=w2s(S.drawStart.x,S.drawStart.y),p2=w2s(S.drawCur.x,S.drawCur.y);
+  ctx.save();
+  ctx.setLineDash([5,4]);ctx.strokeStyle='#0071e3';ctx.lineWidth=2.5;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(p1.x,p1.y,4,0,Math.PI*2);ctx.fillStyle='rgba(44,95,46,.9)';ctx.fill();
+  ctx.beginPath();ctx.arc(p2.x,p2.y,4,0,Math.PI*2);ctx.fill();
+  var os='Start 0/0: '+formatOriginDistances(S.drawStart.x,S.drawStart.y);
+  var ox=p1.x+10, oy=p1.y-44;
+  hudPill(os,ox,oy,16,'#ffffff','#020617');
+  var oe='Maus 0/0: '+formatOriginDistances(S.drawCur.x,S.drawCur.y);
+  var ox2=p2.x+10, oy2=p2.y+12;
+  hudPill(oe,ox2,oy2,16,'#f0fdf4','#14532d');
+  hudPill(formatClearances4(S.drawCur.x,S.drawCur.y),ox2,oy2+18,16,'#ffffff','#020617');
+  var iw=formatInnerWallClearance(S.drawCur.x,S.drawCur.y);
+  if(iw) hudPill(iw,ox2,oy2+36,16,'#fffbeb','#854d0e');
+  var l=dist(S.drawStart.x,S.drawStart.y,S.drawCur.x,S.drawCur.y);
+  var mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2;
+  ctx.font='bold 11px DM Sans,sans-serif';
+  var txt=mfmt(l),tw=ctx.measureText(txt).width+12;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(mx-tw/2,my-21,tw,18,5);else ctx.rect(mx-tw/2,my-21,tw,18);
+  ctx.fillStyle='#1d4ed8'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(txt,mx,my-12);
+  ctx.restore();
+}
+
+function drawHandle(sx,sy,r,col){
+  ctx.beginPath();ctx.arc(sx,sy,r,0,Math.PI*2);
+  ctx.fillStyle='#fff';ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();
+}
+
+function drawOuterHandles(){
+  getOuterHandles().forEach(function(h){
+    var hot=S.drag&&S.dragTarget&&S.dragTarget.type==='outer'&&S.dragTarget.handle===h.id;
+    drawHandle(h.sx,h.sy,6,hot?'#2C5F2E':'rgba(44,95,46,.55)');
+  });
+}
+
+/** Griffe auf der Innenkante (60-cm-Raster) — Außenwand wächst nach außen, Logik in applyOuterDragMove bleibt innenbasiert. */
+function getOuterHandles(){
+  var b=innerShellBounds(), x0=b.x0, x1=b.x1, y0=b.y0, y1=b.y1;
+  var mx=(x0+x1)/2, my=(y0+y1)/2;
+  var pnw=w2s(x0,y0), pne=w2s(x1,y0), psw=w2s(x0,y1), pse=w2s(x1,y1);
+  var pn=w2s(mx,y0), ps=w2s(mx,y1), pw=w2s(x0,my), pe=w2s(x1,my);
+  return[
+    {id:'se',sx:pse.x,sy:pse.y},{id:'ne',sx:pne.x,sy:pne.y},
+    {id:'sw',sx:psw.x,sy:psw.y},{id:'nw',sx:pnw.x,sy:pnw.y},
+    {id:'s',sx:ps.x,sy:ps.y},{id:'e',sx:pe.x,sy:pe.y},
+    {id:'n',sx:pn.x,sy:pn.y},{id:'w',sx:pw.x,sy:pw.y},
+  ];
+}
+
+function drawCompass(){
+  var sz=72, cx=sz/2, cy=sz/2, r=sz/2-4;
+  cctx.clearRect(0,0,sz,sz);
+  // bg
+  cctx.fillStyle='rgba(255,255,255,.92)';
+  cctx.beginPath();cctx.arc(cx,cy,r,0,Math.PI*2);cctx.fill();
+  cctx.strokeStyle='rgba(0,0,0,.15)';cctx.lineWidth=1;cctx.stroke();
+  // North arrow
+  var angle=(S.northDir)*Math.PI/2; // northDir 0=up, so 0=pointing up
+  cctx.save();cctx.translate(cx,cy);cctx.rotate(angle);
+  // N (red/green)
+  cctx.fillStyle='#2C5F2E';
+  cctx.beginPath();cctx.moveTo(0,-r+4);cctx.lineTo(4,0);cctx.lineTo(-4,0);cctx.closePath();cctx.fill();
+  cctx.fillStyle='#aaa';
+  cctx.beginPath();cctx.moveTo(0,r-4);cctx.lineTo(4,0);cctx.lineTo(-4,0);cctx.closePath();cctx.fill();
+  cctx.restore();
+  // N label
+  var dirs=['N','O','S','W'];
+  var angles=[0,Math.PI/2,Math.PI,3*Math.PI/2];
+  cctx.font='bold 9px DM Sans,sans-serif';cctx.textAlign='center';cctx.textBaseline='middle';
+  for(var i=0;i<4;i++){
+    var a=angles[i]+angle;
+    var lx=cx+Math.cos(a-Math.PI/2)*(r-8);
+    var ly=cy+Math.sin(a-Math.PI/2)*(r-8);
+    var di=(i+4-S.northDir)%4;
+    cctx.fillStyle=di===0?'#2C5F2E':'#6e6e73';
+    cctx.fillText(dirs[di],lx,ly+1);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   OPENING PLACEMENT
+═══════════════════════════════════════════════════ */
+function hitWallFace(sx,sy){
+  var o=S.outer,p=w2s(o.x,o.y),pw=o.w*S.zoom,ph=o.h*S.zoom,ts=o.thick*S.zoom;
+  var THRESH=ts+4;
+  if(Math.abs(sy-p.y-ts/2)<THRESH&&sx>=p.x&&sx<=p.x+pw) return 'top';
+  if(Math.abs(sy-(p.y+ph-ts/2))<THRESH&&sx>=p.x&&sx<=p.x+pw) return 'bottom';
+  if(Math.abs(sx-p.x-ts/2)<THRESH&&sy>=p.y&&sy<=p.y+ph) return 'left';
+  if(Math.abs(sx-(p.x+pw-ts/2))<THRESH&&sy>=p.y&&sy<=p.y+ph) return 'right';
+  return null;
+}
+
+function hitRoofFace(sx,sy){
+  if(S.floor!=='roof')return null;
+  var w=s2w(sx,sy), o=S.outer, b=innerShellBounds();
+  if(w.x<=b.x0||w.x>=b.x1||w.y<=b.y0||w.y>=b.y1)return null;
+  if(isSaddleRoof()){
+    var ridge=o.y+o.h/2, band=0.22;
+    if(Math.abs(w.y-ridge)<band)return null;
+    return w.y<ridge?'roof-front':'roof-back';
+  }
+  return 'roof';
+}
+
+/** Slot-Index entlang der Wand — muss zu innerShellBounds passen (o.x/o.y nach Außen-Ziehen). */
+function screenToSlot(face,sx,sy){
+  var pt=s2w(sx,sy), b=innerShellBounds();
+  if(face==='top'||face==='bottom'||face==='roof-front'||face==='roof-back'||face==='roof')
+    return Math.floor((pt.x-b.x0)/SLOT_M);
+  if(face==='left'||face==='right')
+    return Math.floor((pt.y-b.y0)/SLOT_M);
+  return 0;
+}
+
+function validateOpeningPlacement(face,slot,cat,floorKey){
+  var bad={ok:false,warn:false};
+  var shared=shShared();
+  var p=shared&&shared.getPolicy?shared.getPolicy():{minGapBetweenOpenings:1,minEdgeSolidSlots:1,enforceExpertOnly:false};
+  if(shared&&typeof shared.evaluateExpert==='function'){
+    var er=shared.evaluateExpert(!!cat.expertOnly,!!S.expertMode);
+    if(er.severity==='err')return bad;
+  }
+  var total=faceSlots(face);
+  if(slot<0||slot+cat.slots>total)return bad;
+  var minE=catMinEdge(cat);
+  if(slot<minE)return bad;
+  if(slot+cat.slots>total-minE)return bad;
+  if(cat.roofOnly){
+    if(face!=='roof-front'&&face!=='roof-back'&&face!=='roof')return bad;
+  }else{
+    if(face==='roof-front'||face==='roof-back'||face==='roof')return bad;
+  }
+  var ops=floorKey==='roof'?S.openings.roof:S.openings[floorKey];
+  var minGap=(typeof p.minGapBetweenOpenings==='number')?p.minGapBetweenOpenings:1;
+  for(var i=0;i<ops.length;i++){
+    var o=ops[i],oc=CAT[o.catId];
+    if(!oc||o.face!==face)continue;
+    if(slot<o.slot+oc.slots+minGap&&slot+cat.slots+minGap>o.slot)return bad;
+  }
+  if(!shared)return{ok:true,warn:true};
+  var wallArr=buildWallArray(face,floorKey,{cat:cat,slot:slot});
+  var warn=false;
+  if(face!=='roof'){
+    var br=shared.evaluateBracingWall(wallArr,{floorCount:S.storeys,floorIndex:floorIndexFromKey(floorKey),isRoofFace:false});
+    if(br.severity==='err')return bad;
+    if(br.severity==='warn')warn=true;
+    var den=shared.evaluateOpeningDensity(wallArr,{isRoofFace:false});
+    if(den.severity==='err')return bad;
+    if(den.severity==='warn')warn=true;
+  }
+  var rl=shared.evaluateRooflightRow(wallArr,cat.type==='skylight');
+  if(rl.severity==='err')return bad;
+  if(rl.severity==='warn')warn=true;
+  return{ok:true,warn:warn};
+}
+
+function placeOpening(face,slot,catId,floor){
+  var v=validateOpeningPlacement(face,slot,CAT[catId],floor);
+  if(!v.ok)return false;
+  pushHist();
+  S.oc++;
+  var ops=floor==='roof'?S.openings.roof:S.openings[floor];
+  ops.push({id:'op'+S.oc, face:face, slot:slot, catId:catId, floor:floor});
+  updateOpList();
+  updateBracing();
+  return true;
+}
+
+/* ═══════════════════════════════════════════════════
+   HIT TEST
+═══════════════════════════════════════════════════ */
+function hitOuter(sx,sy){
+  return null;
+}
+function hitInnerWall(wx,wy){
+  if(S.floor==='roof')return null;
+  var TR=Math.max(0.22,14/S.zoom);
+  var walls=S.innerWalls[S.floor];
+  for(var i=walls.length-1;i>=0;i--){
+    var w=walls[i];
+    if(dist(wx,wy,w.x1,w.y1)<TR*2)return{id:w.id,end:'A'};
+    if(dist(wx,wy,w.x2,w.y2)<TR*2)return{id:w.id,end:'B'};
+    if(ptSeg(wx,wy,w.x1,w.y1,w.x2,w.y2)<TR)return{id:w.id,end:null};
+  }
+  return null;
+}
+function hitOpening(sx,sy){
+  var ops=S.floor==='roof'?S.openings.roof:S.openings[S.floor];
+  for(var i=ops.length-1;i>=0;i--){
+    var op=ops[i],cat=CAT[op.catId];
+    if(!cat)continue;
+    var pos=getOpeningScreenPos(op.face,op.slot,cat);
+    if(Math.abs(sx-pos.cx)<pos.w/2+4&&Math.abs(sy-pos.cy)<pos.h/2+4) return op.id;
+  }
+  return null;
+}
+function ptSeg(px,py,ax,ay,bx,by){
+  var dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  if(l2<1e-9)return dist(px,py,ax,ay);
+  var t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l2));
+  return dist(px,py,ax+t*dx,ay+t*dy);
+}
+
+/* ═══════════════════════════════════════════════════
+   POINTER: Maus + Touch (Tablet/Smartphone)
+═══════════════════════════════════════════════════ */
+var _pan=false,_ps=null,_po=null,_panArm=null;
+var _pinch=null; /* Zwei-Finger-Pinch: { dPrev } */
+var _opTap=null; /* Mobile: Fenster/Tür — Platzierung erst bei touchend (Tap) */
+
+function isPlanMobile(){
+  return typeof window.matchMedia==='function' && window.matchMedia('(max-width:700px)').matches;
+}
+function planMobileSetOpen(open){
+  var app=document.getElementById('app');
+  if(!app)return;
+  var on=!!open;
+  app.classList.toggle('plan-mb-panel-open',on);
+  var bd=document.getElementById('plan-mb-backdrop');
+  if(bd) bd.setAttribute('aria-hidden',on?'false':'true');
+  var btn=document.getElementById('plan-mb-toggle-panel');
+  if(btn) btn.setAttribute('aria-expanded',on?'true':'false');
+  requestAnimationFrame(function(){ resizeCV(); });
+}
+function planMobileSyncDock(){
+  if(!isPlanMobile())return;
+  var id='haus';
+  ['haus','plan','oeffn'].forEach(function(t){
+    var b=document.getElementById('sb-tab-'+t);
+    if(b&&b.classList.contains('on')) id=t;
+  });
+  ['haus','plan','oeffn'].forEach(function(t){
+    var db=document.getElementById('plan-mb-tab-'+t);
+    if(db) db.classList.toggle('on',t===id);
+  });
+}
+function planMobileInit(){
+  var dock=document.getElementById('plan-mb-dock');
+  if(!dock||dock.dataset.bound==='1')return;
+  dock.dataset.bound='1';
+  dock.querySelectorAll('[data-plan-tab]').forEach(function(b){
+    b.addEventListener('click',function(){
+      setSbTab(this.getAttribute('data-plan-tab'));
+      planMobileSetOpen(true);
+    });
+  });
+  var tgl=document.getElementById('plan-mb-toggle-panel');
+  if(tgl) tgl.addEventListener('click',function(){
+    var app=document.getElementById('app');
+    planMobileSetOpen(!(app&&app.classList.contains('plan-mb-panel-open')));
+  });
+  var bd=document.getElementById('plan-mb-backdrop');
+  if(bd) bd.addEventListener('click',function(){ planMobileSetOpen(false); });
+  planMobileSyncDock();
+}
+
+function plannerPointerInCanvasRect(cx, cy){
+  var r=cv.getBoundingClientRect();
+  return cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom;
+}
+function onPlannerDocumentMouseMove(e){
+  if(S.drag||_pan||_panArm||_pinch){ plannerCanvasMove(e,false); return; }
+  if(e.target===cv||(cv&&typeof cv.contains==='function'&&cv.contains(e.target))){ plannerCanvasMove(e,false); return; }
+  if(plannerPointerInCanvasRect(e.clientX,e.clientY)) plannerCanvasMove(e,false);
+}
+
+function plannerCanvasDown(e, fromTouch){
+  if(fromTouch){
+    if(!e.touches||e.touches.length!==1)return;
+    try{e.preventDefault();}catch(ep){}
+  }
+  try{cv.focus({preventScroll:true});}catch(eF){try{cv.focus();}catch(e2){}}
+  var xy=canvasEventXY(e), sx=xy.x, sy=xy.y;
+  var wp=s2w(sx,sy);
+  var btn=fromTouch?0:e.button;
+  var alt=!fromTouch&&e.altKey;
+  if(btn===1||(btn===0&&alt)){_pan=true;_ps={x:sx,y:sy};_po={x:S.panX,y:S.panY};cv.style.cursor='grabbing';if(!fromTouch)e.preventDefault();return;}
+  if(!fromTouch&&btn===2){cancelDraw();return;}
+
+  if(S.tool==='opening'&&S.pendingCat){
+    var face0=S.floor==='roof'?hitRoofFace(sx,sy):hitWallFace(sx,sy);
+    if(fromTouch&&isPlanMobile()){
+      _opTap=null;
+      if(face0){
+        var slot0=screenToSlot(face0,sx,sy);
+        if(slot0>=0&&e.touches&&e.touches[0])
+          _opTap={face:face0,slot:slot0,cx:e.touches[0].clientX,cy:e.touches[0].clientY};
+      }
+      if(!_opTap)
+        _panArm={sx:sx,sy:sy,px:S.panX,py:S.panY,clearSel:false};
+      return;
+    }
+    if(face0){
+      var slot=screenToSlot(face0,sx,sy);
+      placeOpening(face0,slot,S.pendingCat,S.floor);
+      render();
+    }else if(btn===0){
+      _panArm={sx:sx,sy:sy,px:S.panX,py:S.panY,clearSel:false};
+    }
+    return;
+  }
+
+  if(S.tool==='select'){
+    var oh=hitOuterHandleScreen(sx,sy);
+    if(oh){
+      pushHist();
+      S.selId=null;S.selType=null;updateSidebar();
+      S.drag=true;
+      S.dragTarget={type:'outer',handle:oh,fix:outerFixForHandle(oh)};
+      S.dragMouse={x:sx,y:sy};
+      render();return;
+    }
+    var opId=hitOpening(sx,sy);
+    if(opId){S.selId=opId;S.selType='opening';updateSidebar();render();return;}
+    var hit=hitInnerWall(wp.x,wp.y);
+    if(hit){
+      S.selId=hit.id;S.selType='wall';updateSidebar();
+      pushHist();
+      var walls=S.innerWalls[S.floor];
+      var w=walls.find(function(x){return x.id===hit.id;});
+      S.drag=true;S.dragTarget={type:hit.end?'end':'move',id:hit.id,end:hit.end};
+      S.dragMouse={x:sx,y:sy};S.dragSnap=JSON.parse(JSON.stringify(w));
+      render();return;
+    }
+    _panArm={sx:sx,sy:sy,px:S.panX,py:S.panY,clearSel:true};
+    render();return;
+  }
+
+  if(S.tool==='inner'){
+    var sn={x:snap(wp.x),y:snap(wp.y)};
+    if(!S.drawing){S.drawing=true;S.drawStart=sn;S.drawCur=sn;S.innerHover=null;}
+    else{
+      if(dist(S.drawStart.x,S.drawStart.y,S.drawCur.x,S.drawCur.y)>0.05){
+        pushHist();S.wc++;
+        S.innerWalls[S.floor].push({id:'w'+S.wc,x1:S.drawStart.x,y1:S.drawStart.y,x2:S.drawCur.x,y2:S.drawCur.y});
+        updateWallList();
+      }
+      S.drawing=false;S.drawStart=null;S.drawCur=null;render();
+    }
+    return;
+  }
+}
+
+function plannerCanvasMove(e, fromTouch){
+  if(fromTouch){
+    try{e.preventDefault();}catch(ep){}
+  }
+  var xy=canvasEventXY(e), sx=xy.x, sy=xy.y;
+  var wp=s2w(sx,sy);
+  var stEl=document.getElementById('st-xy');
+  var base='X: '+wp.x.toFixed(2).replace('.',',')+' · Y: '+wp.y.toFixed(2).replace('.',',');
+  if(S.tool==='inner'&&S.floor!=='roof'){
+    var snx=snap(wp.x),sny=snap(wp.y);
+    stEl.textContent=base+'  ·  0/0 '+formatOriginDistances(snx,sny);
+  }else stEl.textContent=base;
+  if(_panArm&&!_pan){
+    var pdx=sx-_panArm.sx,pdy=sy-_panArm.sy;
+    if(pdx*pdx+pdy*pdy>36){
+      _pan=true;_ps={x:_panArm.sx,y:_panArm.sy};_po={x:_panArm.px,y:_panArm.py};
+      _panArm=null;cv.style.cursor='grabbing';
+    }
+  }
+  if(_pan){S.panX=_po.x+(sx-_ps.x);S.panY=_po.y+(sy-_ps.y);render();return;}
+  if(S.drag){
+    if(S.dragTarget&&S.dragTarget.type==='outer'){
+      applyOuterDragMove(wp.x,wp.y);
+      return;
+    }
+    var ddx=(sx-S.dragMouse.x)/S.zoom,ddy=(sy-S.dragMouse.y)/S.zoom;
+    var t=S.dragTarget,ds=S.dragSnap;
+    if(t.type==='move'){var w=S.innerWalls[S.floor].find(function(x){return x.id===t.id;});if(w){w.x1=snap(ds.x1+ddx);w.y1=snap(ds.y1+ddy);w.x2=snap(ds.x2+ddx);w.y2=snap(ds.y2+ddy);updateWallInp(w);}}
+    if(t.type==='end'){var w2=S.innerWalls[S.floor].find(function(x){return x.id===t.id;});if(w2){var sn={x:snap(wp.x),y:snap(wp.y)};if(t.end==='A'){w2.x1=sn.x;w2.y1=sn.y;}else{w2.x2=sn.x;w2.y2=sn.y;}updateWallInp(w2);}}
+    render();return;
+  }
+  if(S.tool==='inner'&&S.drawing){
+    var sn2={x:snap(wp.x),y:snap(wp.y)};
+    if(!fromTouch&&e.shiftKey){var adx=Math.abs(sn2.x-S.drawStart.x),ady=Math.abs(sn2.y-S.drawStart.y);if(adx>ady)sn2.y=S.drawStart.y;else sn2.x=S.drawStart.x;}
+    S.drawCur=sn2;render();return;
+  }
+  if(S.tool==='inner'&&!S.drawing&&S.floor!=='roof'){
+    var snH={x:snap(wp.x),y:snap(wp.y)};
+    var pr=S.innerHover;
+    if(!pr||pr.x!==snH.x||pr.y!==snH.y){ S.innerHover=snH; render(); }
+  }else if(S.innerHover){ S.innerHover=null; render(); }
+  if(S.tool==='opening'&&S.pendingCat){
+    var face2=S.floor==='roof'?hitRoofFace(sx,sy):hitWallFace(sx,sy);
+    S.hoverFace=face2;
+    S.hoverSlot=face2?screenToSlot(face2,sx,sy):-1;
+    var catPl=CAT[S.pendingCat], curPl='not-allowed';
+    if(face2&&S.hoverSlot>=0&&catPl){
+      var pvPl=validateOpeningPlacement(face2,S.hoverSlot,catPl,S.floor);
+      if(pvPl&&pvPl.ok) curPl=CURSOR_OPENING_OK;
+    }
+    cv.style.cursor=curPl;
+    render();return;
+  }
+  var cur='default';
+  if(S.tool==='select'){
+    var ohh=hitOuterHandleScreen(sx,sy);
+    if(ohh) cur=outerHandleCursor(ohh);
+    else if(hitInnerWall(wp.x,wp.y)||hitOpening(sx,sy)) cur='move';
+  }
+  else if(S.tool==='inner')cur='crosshair';
+  else if(S.tool==='opening')cur='default';
+  cv.style.cursor=cur;
+}
+
+function plannerCanvasUp(){
+  if(_pan){_pan=false;cv.style.cursor='default';return;}
+  if(_panArm){
+    if(_panArm.clearSel){S.selId=null;S.selType=null;updateSidebar();}
+    _panArm=null;
+    render();
+    return;
+  }
+  if(S.drag){
+    var wasOuter=S.dragTarget&&S.dragTarget.type==='outer';
+    S.drag=false;S.dragTarget=null;updateWallList();
+    if(wasOuter) fitView(); else render();
+  }
+}
+
+cv.addEventListener('mousedown',function(e){ plannerCanvasDown(e,false); });
+
+cv.addEventListener('touchstart',function(e){
+  if(e.touches.length===2){
+    _opTap=null;
+    _pinch={dPrev:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)};
+    _pan=false;_panArm=null;
+    if(S.drag){S.drag=false;S.dragTarget=null;updateWallList();}
+    try{e.preventDefault();}catch(ep){}
+    return;
+  }
+  if(e.touches.length!==1)return;
+  plannerCanvasDown(e,true);
+},{passive:false});
+
+cv.addEventListener('mouseleave',function(){
+  if(S.innerHover){ S.innerHover=null; render(); }
+});
+
+cv.addEventListener('touchmove',function(e){
+  if(_pinch&&e.touches.length===2){
+    try{e.preventDefault();}catch(ep){}
+    var t=e.touches;
+    var d=Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    if(d>1&&_pinch.dPrev>0){
+      var mx=(t[0].clientX+t[1].clientX)/2, my=(t[0].clientY+t[1].clientY)/2;
+      var mid=clientToCanvasXY(mx,my);
+      var f=d/_pinch.dPrev;
+      var nz=Math.min(Math.max(S.zoom*f,8),500);
+      S.panX=mid.x-(mid.x-S.panX)*(nz/S.zoom);
+      S.panY=mid.y-(mid.y-S.panY)*(nz/S.zoom);
+      S.zoom=nz;
+      _pinch.dPrev=d;
+      var zm=(typeof SH_plannerT==='function')?SH_plannerT('st_zoom'):'Zoom';
+      document.getElementById('st-zoom').textContent=zm+' '+Math.round(S.zoom*100/60)+'%';
+      render();
+    }
+    return;
+  }
+  if(_pinch&&e.touches.length<2)_pinch=null;
+  if(e.touches.length!==1)return;
+  if(_opTap){
+    var tm=e.touches[0];
+    var dxm=tm.clientX-_opTap.cx,dym=tm.clientY-_opTap.cy;
+    if(dxm*dxm+dym*dym>400){
+      var xyP=canvasEventXY(e);
+      _panArm={sx:xyP.x,sy:xyP.y,px:S.panX,py:S.panY,clearSel:false};
+      _opTap=null;
+    }
+  }
+  plannerCanvasMove(e,true);
+},{passive:false});
+
+cv.addEventListener('mouseup',function(){ plannerCanvasUp(); });
+document.addEventListener('mousemove',onPlannerDocumentMouseMove);
+window.addEventListener('mouseup',plannerCanvasUp);
+window.addEventListener('blur',function(){
+  if(S.drag||_pan||_panArm) plannerCanvasUp();
+});
+
+cv.addEventListener('touchend',function(e){
+  if(_pinch&&e.touches.length<2)_pinch=null;
+  if(e.touches.length>0)return;
+  if(_opTap&&S.tool==='opening'&&S.pendingCat){
+    var ch=e.changedTouches&&e.changedTouches[0];
+    if(ch){
+      var dx=ch.clientX-_opTap.cx,dy=ch.clientY-_opTap.cy;
+      if(dx*dx+dy*dy<=900){
+        var f=_opTap.face,sl=_opTap.slot;
+        if(f&&sl>=0) placeOpening(f,sl,S.pendingCat,S.floor);
+        render();
+      }
+    }
+    _opTap=null;
+  }
+  try{e.preventDefault();}catch(ep){}
+  plannerCanvasUp();
+},{passive:false});
+
+cv.addEventListener('touchcancel',function(e){
+  _opTap=null;
+  _pinch=null;
+  plannerCanvasUp();
+},{passive:false});
+
+document.addEventListener('touchend',function(e){
+  if(_pinch||!S.drag&&!_pan&&!_panArm) return;
+  if(e.touches&&e.touches.length>0) return;
+  try{e.preventDefault();}catch(ep){}
+  plannerCanvasUp();
+},{passive:false,capture:true});
+
+cv.addEventListener('contextmenu',function(e){e.preventDefault();cancelDraw();});
+cv.addEventListener('wheel',function(e){
+  e.preventDefault();
+  var xy=canvasEventXY(e), sx=xy.x, sy=xy.y;
+  var f=e.deltaY<0?1.12:1/1.12,nz=Math.min(Math.max(S.zoom*f,8),500);
+  S.panX=sx-(sx-S.panX)*(nz/S.zoom);S.panY=sy-(sy-S.panY)*(nz/S.zoom);S.zoom=nz;
+  var zm=(typeof SH_plannerT==='function')?SH_plannerT('st_zoom'):'Zoom';
+  document.getElementById('st-zoom').textContent=zm+' '+Math.round(S.zoom*100/60)+'%';
+  render();
+},{passive:false});
+
+/* ═══════════════════════════════════════════════════
+   KEYBOARD
+═══════════════════════════════════════════════════ */
+document.addEventListener('keydown',function(e){
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.key==='Escape'){
+    var app=document.getElementById('app');
+    if(app&&app.classList.contains('plan-mb-panel-open')){planMobileSetOpen(false);return;}
+    var hw=document.getElementById('hint-wrap'), htb=document.getElementById('hint-toggle');
+    if(hw&&hw.classList.contains('open')){hw.classList.remove('open');if(htb)htb.setAttribute('aria-expanded','false');}
+    cancelDraw();S.pendingCat=null;updateCatalog();plannerCanvasUp();render();return;
+  }
+  if(e.key==='Delete'||e.key==='Backspace'){deleteSelected();return;}
+  if(e.key===' '){e.preventDefault();fitView();return;}
+  if(e.key==='g'||e.key==='G'){toggleGrid();return;}
+  if(e.key==='v'||e.key==='V'){setTool('select');return;}
+  if(e.key==='w'||e.key==='W'){setTool('inner');return;}
+  if(e.key==='o'||e.key==='O'){setTool('opening');return;}
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key==='z'){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='Z'))){e.preventDefault();redo();return;}
+});
+
+/* ═══════════════════════════════════════════════════
+   TOOL MANAGEMENT
+═══════════════════════════════════════════════════ */
+function setTool(t){
+  cancelDraw();
+  if(t!=='opening'){S.pendingCat=null;updateCatalog();}
+  S.tool=t;
+  window.S_PLANNER_LAST_TOOL=t;
+  if(t==='opening') setSbTab('oeffn');
+  else if(t==='inner') setSbTab('plan');
+  var tmap={select:'t-sel',inner:'t-inner',opening:'t-opening'};
+  Object.keys(tmap).forEach(function(n){var b=document.getElementById(tmap[n]);if(b)b.classList.toggle('on',n===t);});
+  document.getElementById('st-tool').textContent=(typeof SH_plannerToolStatus==='function')?SH_plannerToolStatus(t):({select:'Verschieben',inner:'Innenwand',opening:'Fenster/Tür'}[t]||t);
+  var defH={select:'Weiße Griffe = Innenkante auf 60-cm-Raster; Wände nach außen. ↔ Länge · ↕ Spannweite. Innenwand: Endkreise/Mitte ziehen.',inner:'0/0 = Innen-West·Süd. Blaue Hilfslinien wie im CAD; Statusleiste zeigt 0/0 live. 1. Klick Start, 2. Ende — Länge, Abstand Außen & Zwischenwände.',opening:'Typ im Katalog antippen, dann Wand- oder Dachfläche klicken (Satteldach: nicht auf den First).'};
+  var hi=(typeof SH_plannerHintTool==='function')?SH_plannerHintTool(t):'';
+  document.getElementById('hint').textContent=hi||defH[t]||'';
+  updateCoach();
+  render();
+}
+window.setTool=setTool;
+function cancelDraw(){S.drawing=false;S.drawStart=null;S.drawCur=null;S.innerHover=null;render();}
+
+/* ═══════════════════════════════════════════════════
+   CATALOG UI
+═══════════════════════════════════════════════════ */
+function buildCatalog(){
+  var g=document.getElementById('cat-grid');
+  g.innerHTML='';
+  var isRoof=S.floor==='roof';
+  var pol=shShared()&&shShared().getPolicy?shShared().getPolicy():null;
+  document.getElementById('cat-ctx').textContent=isRoof?((typeof SH_plannerT==='function')?SH_plannerT('cat_ctx_roof'):'Dachfläche'):((typeof SH_plannerT==='function')?SH_plannerT('cat_ctx_wall'):'Außenwände');
+  Object.keys(CAT).forEach(function(id){
+    var c=CAT[id];
+    var forRoof=c.type==='skylight';
+    if(forRoof!==isRoof)return;
+    var exLock=pol&&pol.enforceExpertOnly&&c.expertOnly&&!S.expertMode;
+    var div=document.createElement('div');
+    div.className='cat-card'+(S.pendingCat===id?' on':'')+(exLock?' invalid':'');
+    div.innerHTML='<span class="cat-icon">'+c.icon+'</span><span class="cat-short">'+(c.short||c.label)+'</span><div class="cat-name">'+c.label+'</div><div class="cat-dim">'+c.slots+' Slot · '+c.mm+'mm</div>';
+    var me=catMinEdge(c);
+    if(me>1)div.innerHTML+='<div class="cat-rule">'+(typeof SH_plannerCatEdge==='function'?SH_plannerCatEdge(me):('Rand: '+me+' Slot'))+'</div>';
+    if(c.expertOnly)div.innerHTML+='<div class="cat-rule">'+(exLock?((typeof SH_plannerT==='function')?SH_plannerT('cat_expert_need'):'Expertenmodus nötig'):((typeof SH_plannerT==='function')?SH_plannerT('cat_expert_mod'):'Experten-Modul'))+'</div>';
+    div.onclick=function(){
+      if(exLock)return;
+      setSbTab('oeffn');
+      S.pendingCat=(S.pendingCat===id?null:id);S.tool='opening';updateCatalog();document.getElementById('t-opening').classList.add('on');render();
+    };
+    g.appendChild(div);
+  });
+}
+window.buildCatalog=buildCatalog;
+function updateCatalog(){buildCatalog();}
+
+/* ═══════════════════════════════════════════════════
+   FLOOR SWITCHING
+═══════════════════════════════════════════════════ */
+function switchFloor(f){
+  S.floor=f;
+  ['eg','og','roof'].forEach(function(n){document.getElementById('ft-'+n).classList.toggle('on',n===f);});
+  document.getElementById('ft-og').disabled=(S.storeys<2);
+  var lbl={eg:'EG',og:'OG',roof:'Dach'}[f];
+  document.getElementById('st-fl').textContent=lbl;
+  document.getElementById('sh-ctx').textContent='WikiHouse Skylark '+S.system+' · '+lbl;
+  var ogCp=document.getElementById('og-copy-panel');
+  if(ogCp) ogCp.style.display=(f==='og'&&S.storeys>=2&&(S.innerWalls.eg.length>0||S.openings.eg.length>0)&&S.innerWalls.og.length===0&&S.openings.og.length===0)?'block':'none';
+  S.selId=null;S.selType=null;S.pendingCat=null;S.innerHover=null;
+  buildCatalog();updateSidebar();updateOpList();updateBracing();updateCoach();render();
+}
+window.switchFloor=switchFloor;
+
+function syncStoreyUI(){
+  var n=S.storeys;
+  [1,2].forEach(function(i){document.getElementById('st'+i).classList.toggle('on',i===n);});
+  document.getElementById('ft-og').disabled=(n<2);
+  document.getElementById('me').textContent=n;
+  var delBtn=document.getElementById('st-del-og');
+  if(delBtn) delBtn.style.display=n>=2?'inline-block':'none';
+}
+
+function setStoreys(n){
+  n=(n===2)?2:1;
+  if(n===2 && maxFloors()<2)n=1;
+  if(n===S.storeys)return;
+  pushHist();
+  var wasOg=(S.floor==='og');
+  if(n===1){S.innerWalls.og=[];S.openings.og=[];}
+  S.storeys=n;
+  syncStoreyUI();
+  refreshWallHeightUI();
+  if(n<2&&wasOg)switchFloor('eg');
+  else{updateBracing();updateCoach();render();}
+}
+window.setStoreys=setStoreys;
+
+function deleteUpperFloor(){
+  if(S.storeys<2)return;
+  pushHist();
+  S.innerWalls.og=[];
+  S.openings.og=[];
+  S.storeys=1;
+  syncStoreyUI();
+  refreshWallHeightUI();
+  if(S.floor==='og')switchFloor('eg');
+  else{updateSidebar();updateOpList();updateBracing();updateCoach();render();}
+}
+window.deleteUpperFloor=deleteUpperFloor;
+
+function applyEgToOgSelection(){
+  var cw=document.getElementById('og-cpy-walls'), co=document.getElementById('og-cpy-ops');
+  if(!cw||!co) return;
+  if(!cw.checked && !co.checked) return;
+  pushHist();
+  if(cw.checked){
+    S.innerWalls.og=S.innerWalls.eg.map(function(w){S.wc++;return{id:'w'+S.wc,x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2};});
+  }else S.innerWalls.og=[];
+  if(co.checked){
+    S.openings.og=S.openings.eg.map(function(o){S.oc++;return{id:'op'+S.oc,face:o.face,slot:o.slot,catId:o.catId,floor:'og'};});
+  }else S.openings.og=[];
+  var ogCp=document.getElementById('og-copy-panel');
+  if(ogCp) ogCp.style.display='none';
+  updateWallList();updateOpList();updateCoach();render();
+}
+window.applyEgToOgSelection=applyEgToOgSelection;
+
+function setMaterial(mode){
+  var m=(mode==='plywood')?'plywood':'osb';
+  if(m===S.material)return;
+  pushHist();
+  S.material=m;
+  document.getElementById('mat-osb').classList.toggle('on',m==='osb');
+  document.getElementById('mat-ply').classList.toggle('on',m==='plywood');
+  tryApplyMaterialToParent();
+  updateCoach();
+}
+window.setMaterial=setMaterial;
+
+function toggleHideGroundSlab(on){
+  on=!!on;
+  if(on===S.hideGroundSlab)return;
+  pushHist();
+  S.hideGroundSlab=on;
+  document.getElementById('chk-hide-slab').checked=on;
+  updateCoach();render();
+}
+window.toggleHideGroundSlab=toggleHideGroundSlab;
+
+function toggleExpertMode(on){
+  on=!!on;
+  if(on===S.expertMode)return;
+  pushHist();
+  S.expertMode=on;
+  document.getElementById('chk-expert').checked=on;
+  if(!on&&S.pendingCat&&CAT[S.pendingCat]&&CAT[S.pendingCat].expertOnly)S.pendingCat=null;
+  buildCatalog();updateCoach();render();
+}
+window.toggleExpertMode=toggleExpertMode;
+
+function tryApplyMaterialToParent(){
+  try{
+    if(window.parent&&typeof window.parent.SHM_setMode==='function')
+      window.parent.SHM_setMode(S.material==='plywood'?'plywood':'osb');
+  }catch(e){}
+}
+
+function updateCoach(){
+  var el=document.getElementById('coach');if(!el)return;
+  if(typeof SH_plannerCoachInnerHTML==='function'){
+    el.innerHTML=SH_plannerCoachInnerHTML({hideGroundSlab:S.hideGroundSlab,floor:S.floor,storeys:S.storeys,tool:S.tool,pendingCat:S.pendingCat});
+    return;
+  }
+  var t=S.tool,f=S.floor;
+  if(S.hideGroundSlab)
+    el.innerHTML='<b>Hinweis:</b> Bodenplatte EG ist ausgeblendet — im 3D-Konfigurator ggf. gleich einstellen.';
+  else if(f==='roof')
+    el.innerHTML='<b>Dach:</b> Dachfenster auf <strong>Dach vorn</strong> oder <strong>Dach hinten</strong> setzen (Satteldach) — <strong>nicht</strong> auf den First klicken. Pult/Flach: eine Dachfläche. Erstes/letztes Modul freilassen.';
+  else if(f==='og'&&S.storeys>=2)
+    el.innerHTML='<b>OG:</b> Innenwände neu zeichnen oder EG-Aufteilung kopieren. Öffnungen pro Geschoss separat.';
+  else if(t==='inner')
+    el.innerHTML='<b>Innenwand:</b> Erster Klick Start, zweiter Klick Ende · <kbd>Shift</kbd> = waagrecht/senkrecht.';
+  else if(t==='opening'&&S.pendingCat)
+    el.innerHTML='<b>Fenster/Tür:</b> Auf die Außenwandfläche tippen — Raster 60&nbsp;cm.';
+  else if(t==='opening')
+    el.innerHTML='<b>Fenster &amp; Türen:</b> Im Katalog Fenster, Tür oder Dachfenster wählen.';
+  else
+    el.innerHTML='<b>Tipp:</b> Mit <strong>2 Etagen</strong> arbeiten, dann OG löschen, wenn Sie nur das EG behalten wollen.';
+}
+window.updateCoach=updateCoach;
+
+/* ═══════════════════════════════════════════════════
+   OUTER DIMS
+═══════════════════════════════════════════════════ */
+function updateSpanDisplay(){
+  var mm=spanMmMap()[S.span]||4800;
+  document.getElementById('sp-cls').textContent=S.span;
+  document.getElementById('sp-info').innerHTML='Spannweite ↕ '+(mm/1000).toFixed(2).replace('.',',')+' m Innen<br>System Skylark '+S.system;
+  document.getElementById('mx').textContent=S.lengthModules;
+  document.getElementById('my').textContent=innerWidthSlots();
+}
+
+/* ═══════════════════════════════════════════════════
+   BRACING STATUS
+═══════════════════════════════════════════════════ */
+function updateBracing(){
+  var faces=S.floor==='roof'?roofFacesForBracing():['top','bottom','left','right'];
+  var row=document.getElementById('brace-row');
+  var msg=document.getElementById('brace-msg');
+  row.innerHTML='';
+  var msgs=[];
+  var wallSuf=(typeof SH_plannerBraceWallSuffix==='function')?SH_plannerBraceWallSuffix():'-Wand';
+  faces.forEach(function(face){
+    var lbl=(S.floor==='roof'&&(face==='roof-front'||face==='roof-back'||face==='roof'))?faceLabel(face):faceLabel(face)+wallSuf;
+    var chk=bracingCheck(face,S.floor);
+    var div=document.createElement('div');
+    div.className='bwall '+chk.status;
+    div.textContent=lbl;
+    div.title=chk.msg;
+    row.appendChild(div);
+    if(chk.status!=='ok') msgs.push(lbl+': '+chk.msg);
+  });
+  msg.textContent=msgs.length?msgs.join(' · '):'Alle Wände: Aussteifung OK ✓';
+  msg.style.color=msgs.length?'#e67e22':'#2C5F2E';
+}
+
+/* ═══════════════════════════════════════════════════
+   WALL + OPENING LISTS
+═══════════════════════════════════════════════════ */
+function updateWallList(){
+  var walls=S.floor==='roof'?[]:S.innerWalls[S.floor];
+  document.getElementById('wc').textContent=walls.length;
+  var list=document.getElementById('wlist');list.innerHTML='';
+  walls.forEach(function(w,i){
+    var sel=w.id===S.selId&&S.selType==='wall';
+    var l=dist(w.x1,w.y1,w.x2,w.y2).toFixed(2).replace('.',',');
+    var div=document.createElement('div');div.className='wi'+(sel?' on':'');
+    var wn=(typeof SH_plannerWallListName==='function')?SH_plannerWallListName(i+1):('Wand '+(i+1));
+    div.innerHTML='<div class="wdot'+(sel?' on':'')+'"></div><div class="winfo"><div class="wname">'+wn+'</div><div class="wlen">'+l+'m</div></div><button class="wdel" onclick="delWall(\''+w.id+'\')">×</button>';
+    div.addEventListener('click',function(e){if(e.target.classList.contains('wdel'))return;S.selId=w.id;S.selType='wall';updateSidebar();render();});
+    list.appendChild(div);
+  });
+}
+
+function updateOpList(){
+  var ops=S.floor==='roof'?S.openings.roof:S.openings[S.floor];
+  var total=S.openings.eg.length+S.openings.og.length+S.openings.roof.length;
+  document.getElementById('op-cnt').textContent=ops.length;
+  var stOp=(typeof SH_plannerT==='function')?SH_plannerT('st_op'):'Fenster/Türen:';
+  document.getElementById('st-op').textContent=stOp+' '+total;
+  var list=document.getElementById('oplist');list.innerHTML='';
+  var sec=document.getElementById('s-ops');sec.style.display=ops.length?'':'none';
+  ops.forEach(function(op){
+    var cat=CAT[op.catId];if(!cat)return;
+    var sel=op.id===S.selId&&S.selType==='opening';
+    var div=document.createElement('div');div.className='opi'+(sel?' on':'');
+    var flbl=faceLabel(op.face);
+    var ws=(typeof SH_plannerBraceWallSuffix==='function')?SH_plannerBraceWallSuffix():'-Wand';
+    var sub=(op.face==='roof-front'||op.face==='roof-back'||op.face==='roof')?flbl:(flbl+ws);
+    var sl=(typeof SH_plannerT==='function')?SH_plannerT('lbl_slot'):'Slot';
+    div.innerHTML='<span class="op-ico">'+cat.icon+'</span><div class="op-info"><div class="op-name">'+cat.label+'</div><div class="op-sub">'+sub+' · '+sl+' '+op.slot+'</div></div><button class="op-del" onclick="delOpening(\''+op.id+'\')">×</button>';
+    div.addEventListener('click',function(e){if(e.target.classList.contains('op-del'))return;S.selId=op.id;S.selType='opening';updateSidebar();render();});
+    list.appendChild(div);
+  });
+}
+window.updateOpList=updateOpList;
+
+window.delWall=function(id){pushHist();var f=S.floor;S.innerWalls[f]=S.innerWalls[f].filter(function(w){return w.id!==id;});if(S.selId===id)S.selId=null;updateSidebar();render();};
+window.delOpening=function(id){
+  pushHist();
+  ['eg','og','roof'].forEach(function(f){S.openings[f]=S.openings[f].filter(function(o){return o.id!==id;});});
+  if(S.selId===id){S.selId=null;S.selType=null;}
+  updateOpList();updateBracing();render();
+};
+
+/* ═══════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════ */
+function updateSidebar(){
+  var sw=document.getElementById('s-wall');
+  if(S.selId&&S.selType==='wall'){
+    setSbTab('plan');
+    var walls=S.innerWalls[S.floor];
+    var w=walls.find(function(x){return x.id===S.selId;});
+    if(w){sw.style.display='';updateWallInp(w);}else{sw.style.display='none';}
+  }else{sw.style.display='none';}
+  if(S.selId&&S.selType==='opening') setSbTab('oeffn');
+  updateWallList();updateOpList();
+}
+
+function updateWallInp(w){
+  document.getElementById('wx1').value=w.x1.toFixed(2);document.getElementById('wy1').value=w.y1.toFixed(2);
+  document.getElementById('wx2').value=w.x2.toFixed(2);document.getElementById('wy2').value=w.y2.toFixed(2);
+}
+
+function applyWallEdit(){
+  if(!S.selId||S.selType!=='wall')return;
+  var w=S.innerWalls[S.floor].find(function(x){return x.id===S.selId;});
+  if(!w)return;pushHist();
+  w.x1=snap(parseFloat(document.getElementById('wx1').value)||0);
+  w.y1=snap(parseFloat(document.getElementById('wy1').value)||0);
+  w.x2=snap(parseFloat(document.getElementById('wx2').value)||0);
+  w.y2=snap(parseFloat(document.getElementById('wy2').value)||0);
+  updateWallList();render();
+}
+window.applyWallEdit=applyWallEdit;
+
+function deleteSelected(){
+  if(S.selType==='wall'&&S.selId){window.delWall(S.selId);return;}
+  if(S.selType==='opening'&&S.selId){window.delOpening(S.selId);return;}
+}
+window.deleteSelected=deleteSelected;
+
+/** Sichtbarer Löschen-Button: gleiche Aktion wie Entf, sonst kurzer Hinweis */
+function deleteZwischenwandOrHint(){
+  if(S.selId&&(S.selType==='wall'||S.selType==='opening')){
+    deleteSelected();
+    return;
+  }
+  setTool('select');
+  setSbTab('plan');
+  var h=document.getElementById('hint');
+  if(h) h.textContent='Zuerst Verschieben (V), dann Innenwand oder Fenster/Tür anklicken — danach 🗑 oder Entf.';
+}
+window.deleteZwischenwandOrHint=deleteZwischenwandOrHint;
+
+/* ═══════════════════════════════════════════════════
+   NORTH / COMPASS
+═══════════════════════════════════════════════════ */
+function rotateNorth(){S.northDir=(S.northDir+1)%4;drawCompass();updateBracing();render();}
+window.rotateNorth=rotateNorth;
+
+/** Grundriss auf Standard zurück (Außenmaße, Wände, Öffnungen) — vorher in Historie gelegt. */
+function resetHouseToDefaults(){
+  var q=(typeof SH_plannerT==='function')?SH_plannerT('reset_house_confirm'):'Grundriss wirklich zurücksetzen? Alle Innenwände, Öffnungen und Außenmaße werden auf die Standardwerte gesetzt (Rückgängig: Strg+Z).';
+  if(!window.confirm(q)) return;
+  pushHist();
+  cancelDraw();
+  S.pendingCat=null;S.selId=null;S.selType=null;S.innerHover=null;
+  S.northDir=0;
+  S.floor='eg';
+  S.innerWalls={eg:[],og:[]};
+  S.openings={eg:[],og:[],roof:[]};
+  S.wc=0;S.oc=0;
+  S.system='250';S.span='M';S.lengthModules=8;
+  S.roofType='saddle';S.slopeDirection='vorne';S.wallHPult=0;
+  S.wallHeights=['XL','XL','XL'];
+  S.storeys=1;
+  S.material='osb';S.hideGroundSlab=false;S.expertMode=false;
+  document.getElementById('mat-osb').classList.add('on');
+  document.getElementById('mat-ply').classList.remove('on');
+  document.getElementById('chk-hide-slab').checked=false;
+  var chEx=document.getElementById('chk-expert');if(chEx)chEx.checked=false;
+  drawCompass();
+  syncStoreyUI();
+  fillSpanSelect();fillRoofSelect();
+  deriveOuter();snapInnerOriginToGrid();
+  fillWallHeightSelects();refreshWallHeightUI();
+  syncGeometrySidebar();
+  var iro=document.getElementById('iroof');if(iro)iro.value=S.roofType;
+  updateSpanDisplay();updateWallList();updateOpList();updateBracing();
+  buildCatalog();updateCoach();setSbTab('haus');setTool('select');
+  render();
+  requestAnimationFrame(function(){ fitView(); });
+}
+window.resetHouseToDefaults=resetHouseToDefaults;
+
+/* ═══════════════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════════════ */
+function _snapForHist(){
+  return{
+    outer:JSON.parse(JSON.stringify(S.outer)),
+    iw:JSON.parse(JSON.stringify(S.innerWalls)),
+    op:JSON.parse(JSON.stringify(S.openings)),
+    storeys:S.storeys,
+    material:S.material,
+    hideGroundSlab:S.hideGroundSlab,
+    expertMode:!!S.expertMode,
+    system:S.system, span:S.span, lengthModules:S.lengthModules,
+    roofType:S.roofType, slopeDirection:S.slopeDirection, wallHPult:S.wallHPult,
+    wallHeights:S.wallHeights.slice()
+  };
+}
+function _restoreHist(sn){
+  S.outer=sn.outer;S.innerWalls=sn.iw;S.openings=sn.op;
+  if(sn.storeys!=null)S.storeys=sn.storeys===2?2:1;
+  else S.storeys=((sn.iw.og&&sn.iw.og.length>0)||(sn.op.og&&sn.op.og.length>0))?2:1;
+  S.material=sn.material==='plywood'?'plywood':'osb';
+  S.hideGroundSlab=sn.hideGroundSlab===true;
+  S.expertMode=sn.expertMode===true;
+  var hasGeo=!!(sn.system && sn.span!=null && sn.lengthModules!=null);
+  if(sn.system)S.system=sn.system;
+  if(sn.span)S.span=sn.span;
+  if(sn.lengthModules!=null)S.lengthModules=sn.lengthModules;
+  if(sn.roofType)S.roofType=sn.roofType;
+  if(sn.slopeDirection)S.slopeDirection=sn.slopeDirection;
+  if(sn.wallHPult!=null)S.wallHPult=sn.wallHPult;
+  if(sn.wallHeights&&sn.wallHeights.length)S.wallHeights=sn.wallHeights.slice();
+  if(hasGeo){
+    var leg=(Math.abs(sn.outer.x)<1e-6&&Math.abs(sn.outer.y)<1e-6);
+    normSpanForSystem(); enforceRoofForSystem(); deriveOuter();
+    if(leg){
+      var tsR=S.outer.thick;
+      function subR(a){ a.forEach(function(w){ w.x1-=tsR;w.y1-=tsR;w.x2-=tsR;w.y2-=tsR; }); }
+      subR(S.innerWalls.eg); subR(S.innerWalls.og);
+    }
+  }
+  syncStoreyUI();
+  fillSpanSelect(); fillRoofSelect(); fillWallHeightSelects(); refreshWallHeightUI();
+  syncGeometrySidebar();
+  document.getElementById('mat-osb').classList.toggle('on',S.material==='osb');
+  document.getElementById('mat-ply').classList.toggle('on',S.material==='plywood');
+  document.getElementById('chk-hide-slab').checked=S.hideGroundSlab;
+  var chEx=document.getElementById('chk-expert');if(chEx)chEx.checked=S.expertMode;
+  var iro=document.getElementById('iroof');if(iro)iro.value=S.roofType;
+}
+function pushHist(){
+  S.hist.push(_snapForHist());
+  if(S.hist.length>60)S.hist.shift();S.fut=[];
+}
+function undo(){
+  if(!S.hist.length)return;
+  S.fut.push(_snapForHist());
+  var sn=S.hist.pop();_restoreHist(sn);
+  S.selId=null;
+  if(S.storeys<2&&S.floor==='og')switchFloor('eg');
+  updateSpanDisplay();updateSidebar();updateOpList();updateBracing();updateCoach();fitView();
+}
+function redo(){
+  if(!S.fut.length)return;
+  S.hist.push(_snapForHist());
+  var sn=S.fut.pop();_restoreHist(sn);
+  S.selId=null;
+  if(S.storeys<2&&S.floor==='og')switchFloor('eg');
+  updateSpanDisplay();updateSidebar();updateOpList();updateBracing();updateCoach();fitView();
+}
+window.undo=undo;window.redo=redo;
+
+/* ═══════════════════════════════════════════════════
+   VIEW
+═══════════════════════════════════════════════════ */
+function fitView(){
+  var W=cv.clientWidth,H=cv.clientHeight,o=S.outer,mg=56;
+  var ox=o.x||0, oy=o.y||0;
+  S.zoom=Math.min((W-mg*2)/o.w,(H-mg*2)/o.h,220);
+  S.panX=W/2-(ox+o.w/2)*S.zoom;
+  S.panY=H/2-(oy+o.h/2)*S.zoom;
+  var zm=(typeof SH_plannerT==='function')?SH_plannerT('st_zoom'):'Zoom';
+  document.getElementById('st-zoom').textContent=zm+' '+Math.round(S.zoom*100/60)+'%';
+  render();
+}
+function zoomIn(){var W=cv.clientWidth,H=cv.clientHeight,f=1.25;S.zoom=Math.min(S.zoom*f,500);S.panX=W/2-(W/2-S.panX)*f;S.panY=H/2-(H/2-S.panY)*f;render();}
+function zoomOut(){var W=cv.clientWidth,H=cv.clientHeight,f=1.25;S.zoom=Math.max(S.zoom/f,8);S.panX=W/2-(W/2-S.panX)/f;S.panY=H/2-(H/2-S.panY)/f;render();}
+function toggleGrid(){S.showGrid=!S.showGrid;document.getElementById('btn-grid').classList.toggle('on',S.showGrid);render();}
+function toggleDims(){S.showDims=!S.showDims;document.getElementById('btn-dim').classList.toggle('on',S.showDims);render();}
+window.fitView=fitView;window.zoomIn=zoomIn;window.zoomOut=zoomOut;window.toggleGrid=toggleGrid;window.toggleDims=toggleDims;
+
+/* ═══════════════════════════════════════════════════
+   EXPORT / APPLY
+═══════════════════════════════════════════════════ */
+function buildData(){
+  var o=S.outer, nfl=S.lengthModules, mm=spanMmMap()[S.span]||4800;
+  var wh=S.wallHeights.slice();
+  while(wh.length<3)wh.push(wh[wh.length-1]||'XL');
+  return{
+    system:S.system,version:'3.4',
+    span:S.span,
+    width_m:+o.w.toFixed(2),depth_m:+o.h.toFixed(2),wall_thick_m:+o.thick.toFixed(3),
+    inner_width_m:+spanInnerWidthM().toFixed(3),inner_depth_m:+innerDepthM().toFixed(3),
+    modules_width:innerWidthSlots(),modules_depth:nfl,
+    storeys:S.storeys,northDir:S.northDir,
+    roofType:S.roofType,slopeDirection:S.slopeDirection,wallHPult:S.wallHPult,
+    wallHeights:wh.slice(0,3),
+    material:S.material,
+    materialMode:S.material==='plywood'?'plywood':'osb',
+    hideGroundSlab:S.hideGroundSlab,
+    expertMode:!!S.expertMode,
+    floors:{
+      eg:{innerWalls:S.innerWalls.eg.map(mWall),openings:S.openings.eg.map(mOp)},
+      og:{innerWalls:S.innerWalls.og.map(mWall),openings:S.openings.og.map(mOp)},
+    },
+    roof:{openings:S.openings.roof.map(mOp)},
+    sh_setState:{
+      system:S.system,span:S.span,lengthModules:nfl,floors:S.storeys,
+      roofType:S.roofType,slopeDirection:S.slopeDirection,wallHPult:S.wallHPult,
+      wallHeights:wh.slice(0,3),
+      materialMode:S.material==='plywood'?'plywood':'osb',includeBaseFloor:!S.hideGroundSlab
+    },
+    generated:new Date().toISOString()
+  };
+}
+function mWall(w){return{id:w.id,from:[+w.x1.toFixed(3),+w.y1.toFixed(3)],to:[+w.x2.toFixed(3),+w.y2.toFixed(3)],len_m:+dist(w.x1,w.y1,w.x2,w.y2).toFixed(3)};}
+function mOp(o){return{id:o.id,catId:o.catId,face:o.face,slot:o.slot,mm:CAT[o.catId]?CAT[o.catId].mm:0};}
+
+function applyToConf(){
+  var data=buildData();
+  tryApplyMaterialToParent();
+  try{if(window.parent&&window.parent.SH_setState)window.parent.SH_setState(data.sh_setState,{silent:false});}catch(e){}
+  try{window.parent.postMessage({type:'sh:grundriss:apply',data:data},'*');}catch(e){}
+  window.SH_GRUNDRISS_LAST=data;
+  var o=data;
+  var totalOps=o.floors.eg.openings.length+o.floors.og.openings.length+o.roof.openings.length;
+  if(typeof SH_plannerOkMsgHtml==='function')
+    document.getElementById('ok-msg').innerHTML=SH_plannerOkMsgHtml(o);
+  else{
+    var matLbl=o.material==='plywood'?'Sperrholz':'OSB';
+    var slabNote=o.hideGroundSlab?' · <span style="color:#c0392b">ohne EG-Bodenplatte</span>':'';
+    document.getElementById('ok-msg').innerHTML='Span <strong>'+o.span+'</strong> · '+o.modules_depth+' Mod. Länge (↔) · <strong>'+o.storeys+' Etage'+(o.storeys>1?'n':'')+'</strong> · '+matLbl+slabNote+'<br><small style="color:#6e6e73">'+o.floors.eg.innerWalls.length+' Innenwände EG · '+totalOps+' Öffnungen gesetzt</small>';
+  }
+  document.getElementById('ok-ov').classList.add('open');
+}
+window.applyToConf=applyToConf;
+
+function showExport(){document.getElementById('exp-ta').value=JSON.stringify(buildData(),null,2);document.getElementById('exp-ov').classList.add('open');}
+function closeExp(){document.getElementById('exp-ov').classList.remove('open');}
+function copyExp(){var ta=document.getElementById('exp-ta');ta.select();try{document.execCommand('copy');}catch(e){}}
+function dlExp(){var blob=new Blob([document.getElementById('exp-ta').value],{type:'application/json'});var u=URL.createObjectURL(blob);var a=document.createElement('a');a.href=u;a.download='snaphouse_grundriss_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(u);}
+window.showExport=showExport;window.closeExp=closeExp;window.copyExp=copyExp;window.dlExp=dlExp;
+
+// postMessage API
+window.addEventListener('message',function(e){
+  if(!e.data||typeof e.data!=='object')return;
+  if(e.data.type==='sh:grundriss:capturePlan'&&e.data.requestId&&e.data.floor){
+    var reqId=e.data.requestId;
+    var floor=e.data.floor;
+    var prevFloor=S.floor;
+    var prevDims=S.showDims, prevGrid=S.showGrid;
+    var okFloor=(floor==='eg'||floor==='roof'||(floor==='og'&&S.storeys>=2));
+    function reply(url){
+      try{window.parent.postMessage({type:'sh:grundriss:capturePlan:done',requestId:reqId,floor:floor,dataUrl:url||null},'*');}catch(eP){}
+    }
+    if(!okFloor){reply(null);return;}
+    S.showDims=true;S.showGrid=true;
+    var bd=document.getElementById('btn-dim');if(bd)bd.classList.add('on');
+    var bg=document.getElementById('btn-grid');if(bg)bg.classList.add('on');
+    switchFloor(floor);
+    fitView();
+    render();
+    var pdfLab = !!e.data.pdfLabels;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        if(pdfLab) drawPdfIndexLabels();
+        var url=null;
+        try{url=cv.toDataURL('image/png');}catch(ex){}
+        if(!url){
+          try{render();url=cv.toDataURL('image/png');}catch(ex2){}
+        }
+        S.showDims=prevDims;S.showGrid=prevGrid;
+        if(bd)bd.classList.toggle('on',prevDims);
+        if(bg)bg.classList.toggle('on',prevGrid);
+        switchFloor(prevFloor);
+        fitView();
+        render();
+        requestAnimationFrame(function(){reply(url);});
+      });
+    });
+    return;
+  }
+  if(e.data.type==='sh:grundriss:lang'&&e.data.lang){
+    if(typeof SH_plannerApplyLocale==='function')SH_plannerApplyLocale(e.data.lang);
+    return;
+  }
+  if(e.data.type==='sh:grundriss:load'&&e.data.data){
+    var pay=e.data.data;
+    loadData(pay);
+    if(typeof SH_plannerApplyLocale==='function')SH_plannerApplyLocale(pay.lang||'de');
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){
+        try{window.parent.postMessage({type:'sh:grundriss:load:done'},'*');}catch(eLd){}
+      });
+    });
+  }
+});
+function migrateRoofOpeningFace(f){
+  if(f==='roof-front'||f==='roof-back'||f==='roof')return f;
+  if(f==='roof')return 'roof';
+  if(isSaddleRoof())return 'roof-front';
+  return 'roof';
+}
+/** JSON v3.2: Außen width = Spannweite; ab v3.3: width = Hauslänge; v3.4: Innen-Ursprung auf 0,6-m-Raster. */
+function migrateOpeningsIfLegacyLayout(d){
+  if(!d||d.version==='3.3'||d.version==='3.4')return;
+  if(d.width_m==null||d.inner_width_m==null)return;
+  var t=S.outer.thick||SYS_THICK[S.system]||0.252;
+  var wClear=d.width_m-2*t;
+  if(Math.abs(wClear-d.inner_width_m)>0.08)return;
+  var ss=innerWidthSlots(), ls=S.lengthModules;
+  if(ss<1||ls<1)return;
+  function r(face,slot,cs){
+    var to,tn;
+    if(face==='top'||face==='bottom'||face==='roof-front'||face==='roof-back'||face==='roof'){to=ss;tn=ls;}
+    else{to=ls;tn=ss;}
+    var ns=Math.round(slot*tn/Math.max(1,to));
+    return Math.max(0,Math.min(ns,Math.max(0,tn-cs)));
+  }
+  ['eg','og','roof'].forEach(function(fk){
+    (S.openings[fk]||[]).forEach(function(o){
+      var c=CAT[o.catId], cs=c?c.slots:1;
+      o.slot=r(o.face,o.slot,cs);
+    });
+  });
+}
+
+function loadData(d){
+  pushHist();
+  if(d.system==='200'||d.system==='250')S.system=d.system;
+  if(d.span)S.span=d.span;
+  if(d.lengthModules!=null)S.lengthModules=d.lengthModules;
+  else if(d.modules_depth!=null)S.lengthModules=d.modules_depth;
+  if(d.roofType)S.roofType=d.roofType;
+  if(d.slopeDirection)S.slopeDirection=d.slopeDirection;
+  if(d.wallHPult!=null)S.wallHPult=d.wallHPult;
+  if(d.wallHeights&&d.wallHeights.length)S.wallHeights=d.wallHeights.slice();
+  normSpanForSystem(); enforceRoofForSystem(); deriveOuter();
+  if(d.lengthModules==null&&d.modules_depth==null){
+    var inf=null;
+    if(d.inner_depth_m>0.2) inf=Math.round(d.inner_depth_m/SLOT_M);
+    else if(d.width_m){ var ix=d.width_m-2*S.outer.thick; if(ix>0.5) inf=Math.round(ix/SLOT_M); }
+    else if(d.depth_m){ var iy=d.depth_m-2*S.outer.thick; if(iy>0.5) inf=Math.round(iy/SLOT_M); }
+    if(inf!=null) S.lengthModules=Math.min(20,Math.max(2,inf));
+    deriveOuter();
+  }
+  var mm=d.materialMode||d.material;
+  if(mm==='plywood'||mm==='osb'){S.material=mm;document.getElementById('mat-osb').classList.toggle('on',S.material==='osb');document.getElementById('mat-ply').classList.toggle('on',S.material==='plywood');}
+  if(typeof d.hideGroundSlab==='boolean'){S.hideGroundSlab=d.hideGroundSlab;}
+  else if(typeof d.includeBaseFloor==='boolean')S.hideGroundSlab=!d.includeBaseFloor;
+  document.getElementById('chk-hide-slab').checked=S.hideGroundSlab;
+  if(typeof d.expertMode==='boolean'){S.expertMode=d.expertMode;var cx=document.getElementById('chk-expert');if(cx)cx.checked=S.expertMode;}
+  if(d.storeys!=null)S.storeys=d.storeys===2?2:1;
+  if(d.northDir!=null)S.northDir=d.northDir;
+  if(d.floors){
+    if(d.floors.eg){S.innerWalls.eg=(d.floors.eg.innerWalls||[]).map(function(w,i){S.wc++;return{id:'w'+S.wc,x1:w.from[0],y1:w.from[1],x2:w.to[0],y2:w.to[1]};});S.openings.eg=(d.floors.eg.openings||[]).map(function(o){S.oc++;return{id:'op'+S.oc,face:o.face,slot:o.slot,catId:o.catId,floor:'eg'};});}
+    if(d.floors.og){S.innerWalls.og=(d.floors.og.innerWalls||[]).map(function(w,i){S.wc++;return{id:'w'+S.wc,x1:w.from[0],y1:w.from[1],x2:w.to[0],y2:w.to[1]};});S.openings.og=(d.floors.og.openings||[]).map(function(o){S.oc++;return{id:'op'+S.oc,face:o.face,slot:o.slot,catId:o.catId,floor:'og'};});}
+  }
+  if(S.storeys<2){S.innerWalls.og=[];S.openings.og=[];}
+  if(d.roof)S.openings.roof=(d.roof.openings||[]).map(function(o){S.oc++;return{id:'op'+S.oc,face:migrateRoofOpeningFace(o.face),slot:o.slot,catId:o.catId,floor:'roof'};});
+  normSpanForSystem(); deriveOuter();
+  migrateOpeningsIfLegacyLayout(d);
+  /* Nur echte Legacy-Versionen: fehlende version war Konfigurator-Bug (≠ 3.3-Daten) und würde subL fälschlich auslösen */
+  if(d.version && d.version!=='3.4'){
+    var tsL=S.outer.thick;
+    function subL(a){ a.forEach(function(w){ w.x1-=tsL;w.y1-=tsL;w.x2-=tsL;w.y2-=tsL; }); }
+    subL(S.innerWalls.eg); subL(S.innerWalls.og);
+  }
+  /* v3.4: Innen-Ursprung ist schon definiert — erneutes Snap kann Hilfslinien/Zoom-Kombi „wandern“ lassen */
+  if(d.version!=='3.4') snapInnerOriginToGrid();
+  syncStoreyUI();
+  fillSpanSelect(); fillRoofSelect(); fillWallHeightSelects(); refreshWallHeightUI(); syncGeometrySidebar();
+  if(S.storeys<2&&S.floor==='og')switchFloor('eg');
+  updateSpanDisplay();updateSidebar();updateOpList();updateBracing();buildCatalog();updateCoach();setSbTab('haus');fitView();
+}
+window.SH_GRUNDRISS={apply:applyToConf,load:loadData,getData:buildData};
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+function openGuide(){
+  document.getElementById('guide-back').classList.add('open');
+  document.getElementById('guide-drawer').classList.add('open');
+}
+function closeGuide(){
+  document.getElementById('guide-back').classList.remove('open');
+  document.getElementById('guide-drawer').classList.remove('open');
+}
+window.openGuide=openGuide;window.closeGuide=closeGuide;
+
+function closeWelcome(markDone){
+  document.getElementById('welcome-ov').classList.remove('open');
+  if(markDone)try{localStorage.setItem('sh_grundriss_welcome_v1','1');}catch(e){}
+}
+window.closeWelcome=closeWelcome;
+
+function maybeShowWelcome(){
+  try{if(localStorage.getItem('sh_grundriss_welcome_v1'))return;}catch(e){}
+  setTimeout(function(){document.getElementById('welcome-ov').classList.add('open');},400);
+}
+
+function setSbTab(id){
+  if(id!=='plan'&&id!=='oeffn'&&id!=='haus') id='haus';
+  ['haus','plan','oeffn'].forEach(function(t){
+    var btn=document.getElementById('sb-tab-'+t);
+    var panel=document.getElementById('sb-panel-'+t);
+    var on=(t===id);
+    if(btn){ btn.classList.toggle('on',on); btn.setAttribute('aria-selected',on?'true':'false'); }
+    if(panel){ panel.classList.toggle('on',on); panel.hidden=!on; }
+  });
+  try{ localStorage.setItem('sh_grundriss_sb_tab',id); }catch(e){}
+  planMobileSyncDock();
+}
+window.setSbTab=setSbTab;
+
+function setupHintToggle(){
+  var ht=document.getElementById('hint-toggle'), hw=document.getElementById('hint-wrap');
+  if(!ht||!hw||ht.dataset.bound==='1')return;
+  ht.dataset.bound='1';
+  ht.addEventListener('click',function(ev){
+    ev.stopPropagation();
+    var open=hw.classList.toggle('open');
+    ht.setAttribute('aria-expanded',open?'true':'false');
+  });
+}
+
+function init(){
+  resizeCV();
+  planMobileInit();
+  setupHintToggle();
+  document.getElementById('chk-hide-slab').checked=false;
+  S.material='osb';S.hideGroundSlab=false;S.expertMode=false;
+  S.system='250';S.span='M';S.lengthModules=8;S.roofType='saddle';S.slopeDirection='vorne';S.wallHPult=0;S.wallHeights=['XL','XL','XL'];
+  document.getElementById('mat-osb').classList.add('on');document.getElementById('mat-ply').classList.remove('on');
+  var chEx=document.getElementById('chk-expert');if(chEx)chEx.checked=false;
+  fillSpanSelect(); fillRoofSelect(); deriveOuter(); snapInnerOriginToGrid(); fillWallHeightSelects(); refreshWallHeightUI(); syncGeometrySidebar();
+  updateSpanDisplay();buildCatalog();updateWallList();updateOpList();updateBracing();
+  S.storeys=1;syncStoreyUI();updateCoach();
+  setSbTab('haus');
+  if(typeof SH_plannerApplyLocale==='function')SH_plannerApplyLocale((window.SH_PLANNER_LANG)||'de');
+  maybeShowWelcome();
+  requestAnimationFrame(function(){ fitView(); });
+}
+init();
+
+})();
+</script>
+</body>
+</html>

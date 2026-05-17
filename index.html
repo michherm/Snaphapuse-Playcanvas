@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapHouse Konfigurator — HERRMANN SARL</title>
+<link rel="preload" href="WikiHouseBannerAnimation.mp4" as="video">
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --clr-bg:       #f5f0eb;
+  --clr-card:     #ffffffee;
+  --clr-text:     #2c2a26;
+  --clr-muted:    #7a756c;
+  --clr-accent:   #6b5b3e;
+  --clr-accent-h: #8a7553;
+  --clr-warm:     #d4c5a9;
+  --clr-earth:    #3d5a3a;
+  --clr-earth-h:  #4e6e4a;
+  --clr-border:   #e0d8cc;
+  --clr-overlay:  rgba(45, 42, 38, 0.55);
+  --font-main:    'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --font-serif:   Georgia, 'Times New Roman', serif;
+  --radius:       16px;
+  --radius-sm:    10px;
+  --shadow:       0 8px 40px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+  --shadow-lg:    0 20px 60px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+  --transition:   0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-main);
+  color: var(--clr-text);
+  background: var(--clr-bg);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   BACKGROUND — soft architectural feel
+   ============================================================ */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(61,90,58,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(107,91,62,0.05) 0%, transparent 50%),
+    linear-gradient(175deg, #f5f0eb 0%, #ede6dc 40%, #e8dfd3 100%);
+}
+
+.bg-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 256px;
+  pointer-events: none;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.page-wrap {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px;
+}
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+.topbar {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 0 16px;
+  opacity: 0;
+  animation: fadeSlideDown 0.7s 0.1s ease forwards;
+}
+
+.topbar-logo img {
+  height: 36px;
+  opacity: 0.85;
+  transition: opacity var(--transition);
+}
+.topbar-logo img:hover { opacity: 1; }
+
+.lang-switch {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 8px;
+  padding: 3px;
+  border: 1px solid var(--clr-border);
+}
+.lang-btn {
+  background: none;
+  border: none;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--clr-muted);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font-main);
+}
+.lang-btn:hover { color: var(--clr-accent); background: rgba(255,255,255,0.5); }
+.lang-btn.active {
+  background: #fff;
+  color: var(--clr-accent);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+.hero {
+  width: 100%;
+  max-width: 960px;
+  text-align: center;
+  padding: 40px 0 24px;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s 0.25s ease forwards;
+}
+
+.hero-brand {
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--clr-muted);
+  margin-bottom: 8px;
+}
+
+.hero-title {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 300;
+  line-height: 1.2;
+  color: var(--clr-text);
+  margin-bottom: 12px;
+}
+.hero-title strong {
+  font-weight: 700;
+  color: var(--clr-earth);
+}
+
+.hero-sub {
+  font-size: clamp(15px, 2.2vw, 18px);
+  color: var(--clr-muted);
+  max-width: 580px;
+  margin: 0 auto;
+  line-height: 1.65;
+}
+
+/* ============================================================
+   VIDEO SECTION
+   ============================================================ */
+.video-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin: 32px auto 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  background: #1a1815;
+  opacity: 0;
+  animation: fadeScale 0.9s 0.45s ease forwards;
+}
+
+.video-wrap video {
+  width: 100%;
+  display: block;
+}
+
+.video-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 28, 24, 0.35);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.video-play-overlay:hover { background: rgba(30, 28, 24, 0.2); }
+.video-play-overlay.hidden { display: none; }
+
+.play-icon {
+  width: 64px;
+  height: 64px;
+  background: rgba(255,255,255,0.92);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.video-play-overlay:hover .play-icon {
+  transform: scale(1.08);
+  box-shadow: 0 6px 30px rgba(0,0,0,0.2);
+}
+.play-icon svg { margin-left: 3px; }
+
+/* ============================================================
+   MAIN CARD
+   ============================================================ */
+.main-card {
+  width: 100%;
+  max-width: 720px;
+  background: var(--clr-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--clr-border);
+  box-shadow: var(--shadow);
+  margin: 40px auto 0;
+  padding: 40px;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s 0.6s ease forwards;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.card-section { margin-bottom: 32px; }
+.card-section:last-child { margin-bottom: 0; }
+
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--clr-accent);
+  margin-bottom: 12px;
+}
+
+.intro-text {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--clr-muted);
+}
+
+/* ============================================================
+   DONATION
+   ============================================================ */
+.donation-box {
+  background: linear-gradient(135deg, #f9f6f1, #f3ede4);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  padding: 24px;
+}
+
+.donation-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--clr-muted);
+  margin-bottom: 16px;
+}
+
+.donation-details {
+  font-size: 13px;
+  color: var(--clr-muted);
+  background: rgba(255,255,255,0.6);
+  border-radius: 8px;
+  padding: 14px 16px;
+  line-height: 1.7;
+  border: 1px solid rgba(224,216,204,0.6);
+}
+
+.donation-details strong { color: var(--clr-text); font-weight: 600; }
+
+/* ============================================================
+   DISCLAIMER
+   ============================================================ */
+.disclaimer-container {
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.disclaimer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  background: #f7f3ee;
+  border-bottom: 1px solid var(--clr-border);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition);
+}
+.disclaimer-header:hover { background: #f0ebe4; }
+
+.disclaimer-header-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--clr-text);
+}
+
+.disclaimer-toggle {
+  font-size: 18px;
+  color: var(--clr-muted);
+  transition: transform var(--transition);
+  line-height: 1;
+}
+.disclaimer-toggle.open { transform: rotate(180deg); }
+
+.disclaimer-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.disclaimer-body.open { max-height: 2200px; }
+
+.disclaimer-scroll {
+  padding: 20px;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #5a564e;
+}
+
+.disclaimer-scroll::-webkit-scrollbar { width: 5px; }
+.disclaimer-scroll::-webkit-scrollbar-track { background: transparent; }
+.disclaimer-scroll::-webkit-scrollbar-thumb { background: var(--clr-warm); border-radius: 10px; }
+
+.disclaimer-scroll p { margin-bottom: 10px; }
+.disclaimer-scroll strong { color: var(--clr-text); }
+
+/* ============================================================
+   CHECKBOX + BUTTON
+   ============================================================ */
+.accept-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 24px;
+  padding: 16px;
+  background: #faf7f3;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--clr-border);
+  cursor: pointer;
+  transition: border-color var(--transition);
+}
+.accept-row:hover { border-color: var(--clr-accent); }
+
+.accept-cb {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  accent-color: var(--clr-earth);
+  cursor: pointer;
+}
+
+.accept-label {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--clr-muted);
+  cursor: pointer;
+}
+
+.start-btn {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 18px 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-weight: 600;
+  font-family: var(--font-main);
+  letter-spacing: 0.3px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--clr-earth), #4a6e47);
+  cursor: not-allowed;
+  opacity: 0.45;
+  transition: all var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.start-btn.enabled {
+  cursor: pointer;
+  opacity: 1;
+  box-shadow: 0 4px 16px rgba(61, 90, 58, 0.25);
+}
+.start-btn.enabled:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(61, 90, 58, 0.35);
+  background: linear-gradient(135deg, var(--clr-earth-h), #5a7e57);
+}
+.start-btn.enabled:active { transform: translateY(0); }
+
+/* Shimmer effect on enabled button */
+.start-btn.enabled::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+  animation: shimmer 3s infinite;
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.page-footer {
+  width: 100%;
+  max-width: 720px;
+  text-align: center;
+  padding: 40px 0 32px;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s 0.8s ease forwards;
+}
+
+.footer-logos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.footer-logos img { height: 28px; opacity: 0.4; transition: opacity var(--transition); }
+.footer-logos img:hover { opacity: 0.7; }
+
+.footer-text {
+  font-size: 12px;
+  color: var(--clr-muted);
+  line-height: 1.6;
+  opacity: 0.7;
+}
+
+.footer-divider {
+  width: 40px;
+  height: 1px;
+  background: var(--clr-warm);
+  margin: 12px auto;
+}
+
+/* ============================================================
+   FADE-OUT TRANSITION OVERLAY
+   ============================================================ */
+.fade-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #1a1815;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.fade-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeScale {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes shimmer {
+  0%   { left: -100%; }
+  100% { left: 100%; }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 640px) {
+  .topbar { padding: 16px 0 12px; }
+  .topbar-logo img { height: 28px; }
+  .hero { padding: 24px 0 16px; }
+  .main-card { padding: 24px; margin-top: 28px; }
+  .donation-box { padding: 18px; }
+  .play-icon { width: 52px; height: 52px; }
+  .play-icon svg { width: 18px; height: 18px; }
+  .lang-btn { padding: 5px 9px; font-size: 11px; }
+  .start-btn { padding: 16px 24px; font-size: 15px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background layers -->
+<div class="bg-layer"></div>
+<div class="bg-grain"></div>
+
+<!-- Fade-out overlay for smooth transition -->
+<div class="fade-overlay" id="fadeOverlay"></div>
+
+<!-- Page content -->
+<div class="page-wrap">
+
+  <!-- ═══════ TOP BAR ═══════ -->
+  <header class="topbar">
+    <div class="topbar-logo">
+      <img src="herrmann_preview.png" alt="HERRMANN SARL — Création de Qualité">
+    </div>
+    <nav class="lang-switch" aria-label="Language">
+      <button class="lang-btn active" data-lang="de" onclick="setLang('de')">DE</button>
+      <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
+      <button class="lang-btn" data-lang="es" onclick="setLang('es')">ES</button>
+    </nav>
+  </header>
+
+  <!-- ═══════ HERO ═══════ -->
+  <section class="hero">
+    <p class="hero-brand" data-i18n="brand">Open Source &middot; Modular &middot; Lokal</p>
+    <h1 class="hero-title" data-i18n="title">Snap<strong>House</strong> Konfigurator</h1>
+    <p class="hero-sub" data-i18n="subtitle">Ein freies Werkzeug von Michael Herrmann f&uuml;r alle, die sich f&uuml;r das WikiHouse-System interessieren.</p>
+  </section>
+
+  <!-- ═══════ VIDEO ═══════ -->
+  <div class="video-wrap">
+    <video id="heroVideo" preload="metadata" playsinline loop>
+      <source src="WikiHouseBannerAnimation.mp4" type="video/mp4">
+    </video>
+    <div class="video-play-overlay" id="videoOverlay" onclick="playVideo()">
+      <div class="play-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><polygon points="6,3 20,12 6,21" fill="#3d5a3a"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ MAIN CARD ═══════ -->
+  <main class="main-card">
+
+    <!-- Intro -->
+    <div class="card-section">
+      <div class="section-label" data-i18n="aboutLabel">Über dieses Projekt</div>
+      <p class="intro-text" data-i18n="aboutText">
+        Der SnapHouse Konfigurator ermöglicht es, Häuser auf Basis des WikiHouse-Bausystems zu planen und zu visualisieren — kostenlos, offen und für jeden zugänglich. Wähle dein System, konfiguriere Größe und Dach und erlebe dein Projekt direkt in 3D. Ein Schritt in Richtung einfacheres, nachhaltigeres Bauen.
+      </p>
+    </div>
+
+    <!-- Donation -->
+    <div class="card-section">
+      <div class="section-label" data-i18n="donationLabel">Unterstützung</div>
+      <div class="donation-box">
+        <p class="donation-text" data-i18n="donationText">
+          Dieser Konfigurator wird frei zur Verfügung gestellt. Wenn er dir hilft, freue ich mich über eine Unterstützung — damit das Projekt weiterhin offen und kostenlos bleibt.
+        </p>
+        <div class="donation-details">
+          <strong>HERRMANN SARL</strong><br>
+          IBAN: <span style="letter-spacing:0.5px">FR76 XXXX XXXX XXXX XXXX XXXX XXX</span><br>
+          BIC: XXXXXXXX<br>
+          <span style="font-size:12px;color:var(--clr-muted);margin-top:4px;display:inline-block" data-i18n="donationNote">Verwendungszweck: SnapHouse Spende</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="card-section">
+      <div class="section-label" data-i18n="disclaimerLabel">Rechtliche Hinweise</div>
+      <div class="disclaimer-container">
+        <div class="disclaimer-header" onclick="toggleDisclaimer()">
+          <span class="disclaimer-header-title" data-i18n="disclaimerTitle">Haftungsausschluss lesen</span>
+          <span class="disclaimer-toggle" id="discToggle">&#9662;</span>
+        </div>
+        <div class="disclaimer-body" id="disclaimerBody">
+          <div class="disclaimer-scroll" id="disclaimerContent">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Acceptance -->
+    <label class="accept-row" for="acceptCb">
+      <input type="checkbox" class="accept-cb" id="acceptCb" onchange="onAcceptChange()">
+      <span class="accept-label" data-i18n="acceptLabel">Ich habe die rechtlichen Hinweise, den Haftungsausschluss und den Urheberrechtshinweis vollständig gelesen und akzeptiere diese Bedingungen ausdrücklich.</span>
+    </label>
+
+    <!-- Start Button -->
+    <button class="start-btn" id="startBtn" disabled onclick="startConfigurator()">
+      <span data-i18n="startBtn">Konfigurator starten</span>
+    </button>
+
+  </main>
+
+  <!-- ═══════ FOOTER ═══════ -->
+  <footer class="page-footer">
+    <div class="footer-logos">
+      <img src="herrmann_preview.png" alt="HERRMANN">
+      <img src="wikihouse_preview.png" alt="WikiHouse">
+    </div>
+    <div class="footer-divider"></div>
+    <p class="footer-text">
+      HERRMANN SARL &middot; 42 Rue d'Emmersweiler &middot; 57600 Forbach, France<br>
+      SIREN 882 176 530 &middot; <span data-i18n="footerNote">Planungswerkzeug — Keine Baufreigabe</span>
+    </p>
+  </footer>
+
+</div><!-- /page-wrap -->
+
+<script>
+/* ============================================================
+   TRANSLATIONS
+   ============================================================ */
+var I18N = {
+  de: {
+    brand: 'Open Source \u00B7 Modular \u00B7 Lokal',
+    title: 'Snap<strong>House</strong> Konfigurator',
+    subtitle: 'Ein freies Werkzeug von Michael Herrmann f\u00FCr alle, die sich f\u00FCr das WikiHouse-System interessieren.',
+    aboutLabel: '\u00DCber dieses Projekt',
+    aboutText: 'Der SnapHouse Konfigurator erm\u00F6glicht es, H\u00E4user auf Basis des WikiHouse-Bausystems zu planen und zu visualisieren \u2014 kostenlos, offen und f\u00FCr jeden zug\u00E4nglich. W\u00E4hle dein System, konfiguriere Gr\u00F6\u00DFe und Dach und erlebe dein Projekt direkt in 3D. Ein Schritt in Richtung einfacheres, nachhaltigeres Bauen.',
+    donationLabel: 'Unterst\u00FCtzung',
+    donationText: 'Dieser Konfigurator wird frei zur Verf\u00FCgung gestellt. Wenn er dir hilft, freue ich mich \u00FCber eine Unterst\u00FCtzung \u2014 damit das Projekt weiterhin offen und kostenlos bleibt.',
+    donationNote: 'Verwendungszweck: SnapHouse Spende',
+    disclaimerLabel: 'Rechtliche Hinweise',
+    disclaimerTitle: 'Haftungsausschluss lesen',
+    acceptLabel: 'Ich habe die rechtlichen Hinweise, den Haftungsausschluss und den Urheberrechtshinweis vollst\u00E4ndig gelesen und akzeptiere diese Bedingungen ausdr\u00FCcklich.',
+    startBtn: 'Konfigurator starten',
+    footerNote: 'Planungswerkzeug \u2014 Keine Baufreigabe',
+    disclaimer: [
+      '<strong>1. Zweck und Charakter dieses Tools</strong>',
+      'Der SnapHouse-Konfigurator ist ein digitales Hilfsmittel zur orientierenden Visualisierung und Vorkonfiguration von Geb\u00E4uden auf Basis des WikiHouse/SnapHouse-Systems. Das Tool dient ausschlie\u00DFlich der ersten Orientierung und Ideenfindung. Es ersetzt in keiner Weise eine professionelle Fach- oder Ingenieurplanung.',
+      '<strong>2. Keine Gew\u00E4hr f\u00FCr Richtigkeit, Vollst\u00E4ndigkeit oder Aktualit\u00E4t</strong>',
+      'HERRMANN SARL \u00FCbernimmt keinerlei Gew\u00E4hr daf\u00FCr, dass die durch dieses Tool erzeugten Konfigurationen, Ma\u00DFe, Mengenangaben, Materiallisten, Kostensch\u00E4tzungen oder sonstigen Ausgaben korrekt, vollst\u00E4ndig, aktuell oder f\u00FCr einen bestimmten Zweck geeignet sind.',
+      '<strong>3. Kein Ersatz f\u00FCr statische Berechnung</strong>',
+      'Dieses Tool f\u00FChrt keine statischen, strukturellen oder bauphysikalischen Berechnungen durch. S\u00E4mtliche Ausgaben des Tools haben keinerlei statischen oder ingenieurtechnischen Aussagewert. Vor jeder Bauausf\u00FChrung ist zwingend eine vollst\u00E4ndige statische Berechnung durch einen zugelassenen Tragwerksplaner oder Statiker erforderlich.',
+      '<strong>4. Pflicht zur \u00DCberpr\u00FCfung durch qualifizierte Fachleute</strong>',
+      'Alle mit diesem Tool erstellten Planungen m\u00FCssen vor jeder weiteren Verwendung durch geeignete und zugelassene Fachleute (Architekten, Ingenieure, Statiker) \u00FCberpr\u00FCft, validiert und gegebenenfalls korrigiert werden.',
+      '<strong>5. Nutzung auf eigene Verantwortung</strong>',
+      'Die Nutzung dieses Tools erfolgt vollst\u00E4ndig auf eigene Gefahr und Verantwortung des Nutzers. HERRMANN SARL haftet nicht f\u00FCr direkte, indirekte, zuf\u00E4llige, besondere oder Folgesch\u00E4den.',
+      '<strong>6. Keine \u00DCbernahme der Ausf\u00FChrung durch HERRMANN SARL</strong>',
+      'Die Bereitstellung dieses Konfigurators stellt kein Angebot und keinen Vertrag zur \u00DCbernahme von Planungs-, Bau- oder sonstigen Dienstleistungen durch HERRMANN SARL dar.',
+      '<strong>7. Technische Verf\u00FCgbarkeit</strong>',
+      'HERRMANN SARL \u00FCbernimmt keine Garantie f\u00FCr die st\u00E4ndige Verf\u00FCgbarkeit, Fehlerfreiheit oder unterbrechungsfreie Funktion des Tools.'
+    ]
+  },
+  en: {
+    brand: 'Open Source \u00B7 Modular \u00B7 Local',
+    title: 'Snap<strong>House</strong> Configurator',
+    subtitle: 'A free tool by Michael Herrmann for everyone interested in the WikiHouse building system.',
+    aboutLabel: 'About this project',
+    aboutText: 'The SnapHouse Configurator lets you plan and visualize houses based on the WikiHouse building system \u2014 free, open-source and accessible to everyone. Choose your system, configure size and roof, and experience your project in 3D. A step towards simpler, more sustainable building.',
+    donationLabel: 'Support',
+    donationText: 'This configurator is provided free of charge. If it helps you, I would appreciate your support \u2014 so the project can remain open and free.',
+    donationNote: 'Reference: SnapHouse Donation',
+    disclaimerLabel: 'Legal Notice',
+    disclaimerTitle: 'Read Disclaimer',
+    acceptLabel: 'I have fully read the legal notice, disclaimer and copyright notice and expressly accept these conditions.',
+    startBtn: 'Start Configurator',
+    footerNote: 'Planning Tool \u2014 Not a Building Permit',
+    disclaimer: [
+      '<strong>1. Purpose and nature of this tool</strong>',
+      'The SnapHouse Configurator is a digital aid for indicative visualisation and pre-configuration of buildings based on the WikiHouse/SnapHouse system. This tool is intended exclusively for initial orientation and idea generation. It does not replace professional or engineering planning in any way.',
+      '<strong>2. No warranty of accuracy, completeness or currency</strong>',
+      'HERRMANN SARL provides no warranty that the configurations, dimensions, quantities, material lists, cost estimates or other outputs produced by this tool are correct, complete, up to date or suitable for any particular purpose.',
+      '<strong>3. No substitute for structural calculation</strong>',
+      'This tool performs no static, structural or building-physics calculations. All outputs of the tool have no static or engineering value whatsoever. Prior to any construction, a complete structural calculation by a licensed structural engineer is mandatory.',
+      '<strong>4. Obligation to verify by qualified professionals</strong>',
+      'All plans, configurations, cost estimates and outputs created with this tool must be reviewed, validated and, if necessary, corrected by appropriately qualified and licensed professionals (architects, engineers, structural engineers).',
+      '<strong>5. Use at your own risk</strong>',
+      'Use of this tool is entirely at the user\'s own risk and responsibility. HERRMANN SARL shall not be liable for any direct, indirect, incidental, special or consequential damages.',
+      '<strong>6. No assumption of work by HERRMANN SARL</strong>',
+      'The provision of this configurator does not constitute an offer or contract for HERRMANN SARL to undertake planning, construction or other services.',
+      '<strong>7. Technical availability</strong>',
+      'HERRMANN SARL provides no guarantee of permanent availability, freedom from errors or uninterrupted operation of the tool.'
+    ]
+  },
+  fr: {
+    brand: 'Open Source \u00B7 Modulaire \u00B7 Local',
+    title: 'Snap<strong>House</strong> Configurateur',
+    subtitle: 'Un outil gratuit de Michael Herrmann pour tous ceux qui s\u2019int\u00E9ressent au syst\u00E8me WikiHouse.',
+    aboutLabel: '\u00C0 propos de ce projet',
+    aboutText: 'Le configurateur SnapHouse vous permet de planifier et de visualiser des maisons bas\u00E9es sur le syst\u00E8me de construction WikiHouse \u2014 gratuit, open source et accessible \u00E0 tous. Choisissez votre syst\u00E8me, configurez la taille et le toit et d\u00E9couvrez votre projet en 3D. Un pas vers une construction plus simple et plus durable.',
+    donationLabel: 'Soutien',
+    donationText: 'Ce configurateur est mis \u00E0 disposition gratuitement. S\u2019il vous aide, je serais ravi de recevoir votre soutien \u2014 afin que le projet reste ouvert et gratuit.',
+    donationNote: 'R\u00E9f\u00E9rence : Don SnapHouse',
+    disclaimerLabel: 'Mentions l\u00E9gales',
+    disclaimerTitle: 'Lire la clause de non-responsabilit\u00E9',
+    acceptLabel: 'J\u2019ai lu int\u00E9gralement les mentions l\u00E9gales, la clause de non-responsabilit\u00E9 et la mention de droits d\u2019auteur et j\u2019accepte express\u00E9ment ces conditions.',
+    startBtn: 'Lancer le configurateur',
+    footerNote: 'Outil de planification \u2014 Pas de permis de construire',
+    disclaimer: [
+      '<strong>1. Objet et nature de cet outil</strong>',
+      'Le configurateur SnapHouse est un outil num\u00E9rique destin\u00E9 \u00E0 la visualisation indicative et \u00E0 la pr\u00E9-configuration de b\u00E2timents bas\u00E9s sur le syst\u00E8me WikiHouse/SnapHouse. Cet outil est exclusivement destin\u00E9 \u00E0 une premi\u00E8re orientation et \u00E0 la g\u00E9n\u00E9ration d\u2019id\u00E9es.',
+      '<strong>2. Aucune garantie d\u2019exactitude, d\u2019exhaustivit\u00E9 ou d\u2019actualit\u00E9</strong>',
+      'HERRMANN SARL ne garantit pas que les configurations, dimensions, quantit\u00E9s, listes de mat\u00E9riaux, estimations de co\u00FBts ou autres r\u00E9sultats produits par cet outil sont corrects, complets, \u00E0 jour ou adapt\u00E9s \u00E0 un usage particulier.',
+      '<strong>3. Aucun remplacement du calcul de structure</strong>',
+      'Cet outil n\u2019effectue aucun calcul statique, structurel ou de physique du b\u00E2timent. Tous les r\u00E9sultats de l\u2019outil n\u2019ont aucune valeur statique ou d\u2019ing\u00E9nierie. Avant toute r\u00E9alisation, un calcul structurel complet par un ing\u00E9nieur structure agr\u00E9\u00E9 est obligatoire.',
+      '<strong>4. Obligation de v\u00E9rification par des professionnels qualifi\u00E9s</strong>',
+      'Toutes les planifications, configurations et estimations de co\u00FBts cr\u00E9\u00E9es avec cet outil doivent \u00EAtre v\u00E9rifi\u00E9es, valid\u00E9es et le cas \u00E9ch\u00E9ant corrig\u00E9es par des professionnels qualifi\u00E9s et agr\u00E9\u00E9s.',
+      '<strong>5. Utilisation \u00E0 vos propres risques</strong>',
+      'L\u2019utilisation de cet outil se fait enti\u00E8rement aux risques et sous la responsabilit\u00E9 de l\u2019utilisateur. HERRMANN SARL ne saurait \u00EAtre tenue responsable des dommages directs, indirects, accidentels, particuliers ou cons\u00E9cutifs.',
+      '<strong>6. Aucune prise en charge des travaux par HERRMANN SARL</strong>',
+      'La mise \u00E0 disposition de ce configurateur ne constitue ni une offre ni un contrat de prise en charge de services.',
+      '<strong>7. Disponibilit\u00E9 technique</strong>',
+      'HERRMANN SARL ne garantit pas la disponibilit\u00E9 permanente, l\u2019absence d\u2019erreurs ou le fonctionnement ininterrompu de l\u2019outil.'
+    ]
+  },
+  es: {
+    brand: 'Open Source \u00B7 Modular \u00B7 Local',
+    title: 'Snap<strong>House</strong> Configurador',
+    subtitle: 'Una herramienta gratuita de Michael Herrmann para todos los interesados en el sistema WikiHouse.',
+    aboutLabel: 'Sobre este proyecto',
+    aboutText: 'El Configurador SnapHouse le permite planificar y visualizar casas basadas en el sistema de construcci\u00F3n WikiHouse \u2014 gratuito, de c\u00F3digo abierto y accesible para todos. Elija su sistema, configure tama\u00F1o y techo y vea su proyecto en 3D. Un paso hacia una construcci\u00F3n m\u00E1s simple y sostenible.',
+    donationLabel: 'Apoyo',
+    donationText: 'Este configurador se ofrece de forma gratuita. Si le resulta \u00FAtil, agradecer\u00E9 su apoyo \u2014 para que el proyecto siga abierto y gratuito.',
+    donationNote: 'Referencia: Donaci\u00F3n SnapHouse',
+    disclaimerLabel: 'Aviso legal',
+    disclaimerTitle: 'Leer exenci\u00F3n de responsabilidad',
+    acceptLabel: 'He le\u00EDdo \u00EDntegramente el aviso legal, la exenci\u00F3n de responsabilidad y el aviso de derechos de autor y acepto expresamente estas condiciones.',
+    startBtn: 'Iniciar configurador',
+    footerNote: 'Herramienta de planificaci\u00F3n \u2014 No es un permiso de construcci\u00F3n',
+    disclaimer: [
+      '<strong>1. Finalidad y naturaleza de esta herramienta</strong>',
+      'El Configurador SnapHouse es una herramienta digital de ayuda para la visualizaci\u00F3n orientativa y la preconfiguraci\u00F3n de edificios basados en el sistema WikiHouse/SnapHouse. Esta herramienta est\u00E1 destinada exclusivamente a una primera orientaci\u00F3n y generaci\u00F3n de ideas.',
+      '<strong>2. Sin garant\u00EDa de exactitud, integridad o actualidad</strong>',
+      'HERRMANN SARL no garantiza que las configuraciones, dimensiones, cantidades, listas de materiales, estimaciones de costes u otros resultados producidos por esta herramienta sean correctos, completos, actuales o adecuados para un fin concreto.',
+      '<strong>3. Sin sustituci\u00F3n del c\u00E1lculo estructural</strong>',
+      'Esta herramienta no realiza ning\u00FAn c\u00E1lculo est\u00E1tico, estructural ni de f\u00EDsica de la construcci\u00F3n. Todos los resultados de la herramienta carecen de cualquier valor est\u00E1tico o de ingenier\u00EDa. Antes de cualquier construcci\u00F3n es obligatorio un c\u00E1lculo estructural completo.',
+      '<strong>4. Obligaci\u00F3n de verificaci\u00F3n por profesionales cualificados</strong>',
+      'Todos los planes, configuraciones y estimaciones de costes creados con esta herramienta deben ser revisados, validados y, en su caso, corregidos por profesionales cualificados y habilitados.',
+      '<strong>5. Uso bajo su propia responsabilidad</strong>',
+      'El uso de esta herramienta es completamente a riesgo y responsabilidad del usuario. HERRMANN SARL no ser\u00E1 responsable de da\u00F1os directos, indirectos, incidentales, especiales o consecuentes.',
+      '<strong>6. Sin asunci\u00F3n de trabajos por parte de HERRMANN SARL</strong>',
+      'La puesta a disposici\u00F3n de este configurador no constituye una oferta ni un contrato para que HERRMANN SARL asuma servicios.',
+      '<strong>7. Disponibilidad t\u00E9cnica</strong>',
+      'HERRMANN SARL no garantiza la disponibilidad permanente, la ausencia de errores ni el funcionamiento ininterrumpido de la herramienta.'
+    ]
+  }
+};
+
+/* ============================================================
+   STATE
+   ============================================================ */
+var currentLang = 'de';
+var accepted = false;
+
+/* ============================================================
+   LANGUAGE SWITCHING
+   ============================================================ */
+function setLang(lang) {
+  currentLang = lang;
+  var texts = I18N[lang];
+  if (!texts) return;
+
+  // Update all data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(function(el) {
+    var key = el.getAttribute('data-i18n');
+    if (texts[key]) {
+      if (key === 'title') {
+        el.innerHTML = texts[key];
+      } else {
+        el.textContent = texts[key];
+      }
+    }
+  });
+
+  // Update disclaimer content
+  renderDisclaimer(lang);
+
+  // Update lang buttons
+  document.querySelectorAll('.lang-btn').forEach(function(btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+  });
+
+  // Update HTML lang attribute
+  document.documentElement.lang = lang;
+}
+
+/* ============================================================
+   DISCLAIMER
+   ============================================================ */
+function renderDisclaimer(lang) {
+  var texts = I18N[lang];
+  if (!texts || !texts.disclaimer) return;
+  var html = texts.disclaimer.map(function(p) {
+    return '<p>' + p + '</p>';
+  }).join('');
+  document.getElementById('disclaimerContent').innerHTML = html;
+}
+
+function toggleDisclaimer() {
+  var body = document.getElementById('disclaimerBody');
+  var toggle = document.getElementById('discToggle');
+  body.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+/* ============================================================
+   ACCEPT & START
+   ============================================================ */
+function onAcceptChange() {
+  var cb = document.getElementById('acceptCb');
+  var btn = document.getElementById('startBtn');
+  accepted = cb.checked;
+  if (accepted) {
+    btn.disabled = false;
+    btn.classList.add('enabled');
+  } else {
+    btn.disabled = true;
+    btn.classList.remove('enabled');
+  }
+}
+
+function startConfigurator() {
+  if (!accepted) return;
+
+  // Save consent to localStorage
+  try {
+    localStorage.setItem('herrmann_legal_v1', JSON.stringify({
+      version: '1.0.0',
+      lang: currentLang,
+      accepted: true,
+      timestamp: new Date().toISOString()
+    }));
+    localStorage.setItem('sh_disclaimer_v', '1.0');
+    localStorage.setItem('sh_lang', currentLang);
+  } catch(e) {}
+
+  // Fade out transition
+  var overlay = document.getElementById('fadeOverlay');
+  overlay.classList.add('active');
+
+  setTimeout(function() {
+    // ══ HIER DEINE PLAYCANVAS-URL EINTRAGEN ══
+    window.location.href = 'https://playcanv.as/p/DEINE-ID-HIER/';
+  }, 600);
+}
+
+/* ============================================================
+   VIDEO
+   ============================================================ */
+function playVideo() {
+  var video = document.getElementById('heroVideo');
+  var overlay = document.getElementById('videoOverlay');
+  video.muted = true;
+  video.play();
+  overlay.classList.add('hidden');
+
+  video.addEventListener('click', function() {
+    if (video.paused) {
+      video.play();
+    } else {
+      video.pause();
+    }
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(function init() {
+  // Detect browser language
+  var navLang = (navigator.language || navigator.userLanguage || 'de').toLowerCase().slice(0, 2);
+  var supported = ['de', 'en', 'fr', 'es'];
+  if (supported.indexOf(navLang) !== -1) {
+    setLang(navLang);
+  } else {
+    setLang('de');
+  }
+
+  // Render initial disclaimer
+  renderDisclaimer(currentLang);
+
+  // Auto-open disclaimer on first view
+  setTimeout(function() {
+    var body = document.getElementById('disclaimerBody');
+    var toggle = document.getElementById('discToggle');
+    body.classList.add('open');
+    toggle.classList.add('open');
+  }, 1200);
+})();
+</script>
+
+</body>
+</html>

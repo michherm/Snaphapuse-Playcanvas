@@ -1,0 +1,32 @@
+SnapHouse — Skripte für PlayCanvas (alt V0, Stand wie im Ordner alt V0)
+========================================================================
+
+Ordner-Inhalt
+-------------
+- Vollständige Script-Reihenfolge: PLAYCANVAS_SCRIPT_REIHENFOLGE.txt (alle .js inkl. Nummern).
+- __loading__.js → für den Loading Screen (Project Settings → Loading).
+- config.js → PFLICHT als erstes Script (Parse Order niedrigster Wert). Enthält u. a.
+  SCENE.woodTextureAssetIds für OSB-/Sperrholz-JPGs (optional: nur ausfüllen, wenn die
+  automatische Textur-Zuordnung in PlayCanvas nicht greift — IDs aus dem Asset-Inspector).
+- CSS: snaphouse_guide_assistant.css, optional herrmann-legal-system.css.
+
+So verwendest du es in PlayCanvas
+----------------------------------
+1. Neue Script-Assets anlegen oder bestehende .js im Editor durch diese Dateien ersetzen (Inhalt kopieren / Datei hochladen).
+2. Pro Script unter „Parsing“ die Parse Order setzen: niedrige Zahl = früher laden.
+   Orientierung: die Nummern A)–K) und 1.–46. in PLAYCANVAS_SCRIPT_REIHENFOLGE.txt
+   (z. B. config.js = sehr früh, Welcome/Kamera = später).
+3. Loading Screen: Inhalt von __loading__.js in den Projekt-Loading-Screen übernehmen.
+4. CSS (snaphouse_guide_assistant.css, optional herrmann-legal-system.css) wie in deinem Projekt verlinken — oft als externes Asset oder in der gleichen Stelle wie bisher.
+
+Wichtig
+-------
+- Ohne config.js im PlayCanvas-Projekt (als Asset, ganz früh geladen) fehlt SH_CONFIG —
+  u. a. die optionalen Holz-Textur-IDs (SCENE.woodTextureAssetIds). Datei liegt in diesem
+  Ordner; im Editor als Script-Asset anlegen und in die Reihenfolge einhängen.
+- snaphouse_visual_system.js ist Pflicht für den neuen Licht-/HQ-Standard (Parse Order nach snaphouse_events.js, siehe REIHENFOLGE **4b**).
+- Keine sh2026_*-Skripte parallel zu diesem Satz verwenden (siehe REIHENFOLGE-Datei).
+- Nur eine Guide-Daten-Datei: snaphouse_guide_data_v2.js (nicht zusätzlich snaphouse_guide_data.js).
+- herrmann-legal-system.js ist optional; nur laden, wenn du die Legal-UI brauchst.
+
+Bei Fragen zur Reihenfolge immer PLAYCANVAS_SCRIPT_REIHENFOLGE.txt lesen.

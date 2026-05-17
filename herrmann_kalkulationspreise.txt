@@ -1,0 +1,21 @@
+# SnapHouse HERRMANN SARL kalkulatorische Preise
+# Diese Datei kann bei Preisupdates bearbeitet werden.
+# Format: schluessel=wert
+
+priceDate=2026-04-25
+editor=mh
+note=Kalkulatorische Firmenpreise HERRMANN SARL fuer verbindliche Bestellanfragen
+
+wood=osb
+insul=mw
+pWoodOsb=23.04
+pWoodSph=29.50
+pInsMw=6.34
+pInsHw=7.40
+pInsPe=5.18
+pNails=6.91
+pMach=83.36
+pKwh=0.35
+kwhPerMachHour=12.0
+pLabour=83.36
+pVAT=19

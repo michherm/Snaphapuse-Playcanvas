@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>SnapHouse DE Eingabeblock</title>
+<style>
+body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+.section-divider { font-weight: bold; margin-top: 20px; }
+.field-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.field { flex: 1; }
+label { display: block; font-size: 12px; margin-bottom: 4px; }
+input, select { width: 100%; padding: 6px; }
+</style>
+</head>
+<body>
+
+<h2>Deutschland · Lastannahmen</h2>
+
+<div class="field-row">
+  <div class="field">
+    <label>Schneezone</label>
+    <select id="inSnowZone">
+      <option value="1">Zone 1</option>
+      <option value="2" selected>Zone 2</option>
+      <option value="3">Zone 3</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Windzone</label>
+    <select id="inWindZone">
+      <option value="1">Zone 1</option>
+      <option value="2" selected>Zone 2</option>
+      <option value="3">Zone 3</option>
+      <option value="4">Zone 4</option>
+    </select>
+  </div>
+</div>
+
+<div class="field-row">
+  <div class="field">
+    <label>Nutzungskategorie</label>
+    <select id="inBuildingCat">
+      <option value="A" selected>A – Wohnen</option>
+      <option value="B">B – Büro</option>
+      <option value="C">C – Versammlung</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Expositionsfaktor Ce</label>
+    <input type="number" id="inExposure" value="1.00" step="0.05">
+  </div>
+</div>
+
+<div class="field-row">
+  <div class="field">
+    <label>Temperaturfaktor Ct</label>
+    <input type="number" id="inThermal" value="1.00" step="0.05">
+  </div>
+  <div class="field">
+    <label>Terrain</label>
+    <select id="inTerrain">
+      <option value="II">II – Offenes Gelände</option>
+      <option value="III" selected>III – Vorort</option>
+      <option value="IV">IV – Stadt</option>
+    </select>
+  </div>
+</div>
+
+<div class="field">
+  <label>Lastmodus</label>
+  <select id="inLoadMode">
+    <option value="DE-V2" selected>Deutschland V2</option>
+    <option value="basic">Basic</option>
+  </select>
+</div>
+
+</body>
+</html>

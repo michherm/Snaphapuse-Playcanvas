@@ -1,0 +1,76 @@
+SnapHouse — PlayCanvas Script-Reihenfolge (Camera / Script-Stack, Ordner alt/)
+================================================================================
+Parse Order im Editor: niedriger Index = früher geladen (zuerst ausgeführt).
+Gleiche Reihenfolge auf der Script-Entity (z. B. Camera).
+
+VOLLSTÄNDIGE LISTE ZUM ABGLEICH (1 = zuerst)
+--------------------------------------------
+ 1. config.js
+ 2. snaphouse_i18n.js              ← zentrale UI-Sprachen (vor welcome + konfigurator_ui)
+ 3. snaphouse_locale_pl.js         ← __SH_PL_I18N für polnischen Merge in konfigurator_ui (vor 17)
+ 4. sho_blocks_update.js
+ 5. snaphouse_events.js
+ 6. snaphouse_visual_system.js
+ 7. snaphouse_houseState.js
+ 8. snaphouse_rules_structure.js
+ 9. snaphouse_catalog_sequences.js
+10. snaphouse_catalog_platforms.js
+11. snaphouse_catalog_walls.js
+12. snaphouse_materials.js         ← vor Konfigurator
+13. snaphouse_konfigurator.js
+14. snaphouse_grid.js
+15. snaphouse_lehrfilm.js          ← optional: im Projekt alt/ ggf. fehlend; wird sonst dynamisch
+                                     geladen (AIDE / window._aideSearch fürs Help-Panel). Wenn Datei
+                                     im Editor am Camera hängt: vor konfigurator_ui.
+16. snaphouse_konfigurator_ui.js   (Script-Name auf der Camera: snapHouseOpenings)
+                                     Falls am Camera noch snapHouseKonfiguratorUiPlayCanvasFull hängt:
+                                     Komponente entfernen ODER snaphouse_konfigurator_ui.PLAYCANVAS_FULL.js
+                                     durch die Stub-Version aus alt/ ersetzen (kein zweites SHO_buildMeadow).
+17. snaphouse_openings_catalog_data.js
+18. snaphouse_openings_catalog.js
+19. snaphouse_openings_core.js
+20. snaphouse_openings_policy_shared.js   ← vor openings_rules
+21. snaphouse_openings_rules.js
+22. snaphouse_openings_apply.js
+23. snaphouse_openings_boot.js
+24. snaphouse_openings_ui.js
+25. snaphouse_ampel.js
+26. snaphouse_structural_core.js
+27. snaphouse_structural_de_loads.js
+28. snaphouse_structural_walls.js
+29. snaphouse_structural_members.js
+30. snaphouse_structural_ui.js
+31. snaphouse_structural_export.js
+32. snaphouse_statik_panel.js
+33. snaphouse_statik_shs_bridge.js
+34. snaphouse_kalkulation_ui.js
+35. snaphouse_welcome.js
+36. snaphouse_viewcontrol.js
+37. snaphouse_previewjs.js
+38. snaphouse_preloader.js
+39. SHO3_DEBUG_SKYLIGHT.js          ⚠ nur Debug; nicht am produktiven Root nötig.
+                                     Autostart aus; ggf. window.SHO3_DEBUG_AUTOSTART = true
+
+NICHT typischerweise an der Camera (oder separater Kontext)
+------------------------------------------------------------
+• snaphouse_planner_i18n.js     — Grundriss-Editor (snaphouse_grundriss_editor.html / Iframe)
+• snaphouse_grundriss_editor_inline.js — oft per Runtime von konfigurator_ui nachgeladen, nicht
+                                     zwingend in der Camera-Parse-Order. Für „Projekt anfragen“-PDF
+                                     (Grundriss-Snapshots) muss der Editor erreichbar sein: entweder
+                                     diese Datei im Asset-Ordner + __loading__/RAW, oder
+                                     SH_GRUNDRISS_EDITOR_URL. Kein extra „Druck-Script“ — alles in
+                                     snaphouse_konfigurator_ui.js (bzw. PLAYCANVAS_FULL).
+• __loading__.js                — Build/Host-Einbindung, kein normales Game-Script
+• scripts/*.js                  — Node-Hilfsskripte (pack_grundriss_html, gen_pl_locale, …)
+
+Außerhalb alt/ (optional, je nach Projekt)
+------------------------------------------
+herrmann-legal-system.js, snaphouse_disclaimer.js, snaphouse_camera.js,
+snaphouse_scene.js, snaphouse_scene_roots.js, snaphouse_guide_*.js,
+snaphouse_tooltips.js, snaphouse_plan_print.js, snaphouse_dimensions.js
+
+Holz-Texturen (Debug)
+---------------------
+• config.js → SCENE.woodTextureAssetIds (Asset-IDs)
+• Konsole: window.SHM_SKIP_WOOD_TEXTURE_BIND = true
+• window.SHM_MINIMAL_MATERIAL_FIX ist standardmäßig true

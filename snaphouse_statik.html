@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SnapHouse · Strukturelle Vorprüfung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;900&family=IBM+Plex+Mono:wght@300;400;500;600&family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* ═══ VARIABLES ═══════════════════════════════════════════════════════════ */
+:root {
+  --bg:       #0a0f1e;
+  --bg2:      #111827;
+  --bg3:      #1a2235;
+  --border:   #1e3a5f;
+  --cyan:     #00d4ff;
+  --cyan2:    #0891b2;
+  --green:    #22c55e;
+  --amber:    #f59e0b;
+  --red:      #ef4444;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --mono:     'IBM Plex Mono', monospace;
+  --sans:     'Barlow', sans-serif;
+  --cond:     'Barlow Condensed', sans-serif;
+}
+
+/* ═══ RESET & BASE ════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══ GRID BACKGROUND ═════════════════════════════════════════════════════ */
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ═══ LAYOUT ══════════════════════════════════════════════════════════════ */
+.app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+
+/* ═══ HEADER ══════════════════════════════════════════════════════════════ */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 0 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+.logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-mark {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--cyan), var(--cyan2));
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 900; color: #000;
+  font-family: var(--cond);
+}
+.logo-text { font-family: var(--cond); font-weight: 900; font-size: 1.4rem; letter-spacing: 0.05em; }
+.logo-sub { font-size: 0.65rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; font-family: var(--mono); }
+
+.mode-toggle {
+  display: flex; gap: 2px;
+  background: var(--bg3); border-radius: 8px; padding: 3px;
+  border: 1px solid var(--border);
+}
+.mode-btn {
+  padding: 6px 16px; border: none; border-radius: 6px;
+  font-family: var(--sans); font-size: 0.75rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  cursor: pointer; transition: all 0.2s; color: var(--muted); background: transparent;
+}
+.mode-btn.active { background: var(--cyan); color: #000; }
+
+.header-right { display: flex; align-items: center; gap: 16px; }
+.badge {
+  font-family: var(--mono); font-size: 0.6rem; color: var(--amber);
+  border: 1px solid var(--amber); border-radius: 4px; padding: 3px 8px;
+  text-transform: uppercase; letter-spacing: 0.1em;
+}
+
+/* ═══ TWO-COLUMN MAIN ═════════════════════════════════════════════════════ */
+.main-grid {
+  display: grid; grid-template-columns: 320px 1fr; gap: 24px;
+  margin-bottom: 32px;
+}
+
+/* ═══ INPUT PANEL ═════════════════════════════════════════════════════════ */
+.panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.panel-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.panel-head .label {
+  font-family: var(--cond); font-weight: 700; font-size: 0.75rem;
+  text-transform: uppercase; letter-spacing: 0.15em; color: var(--cyan);
+}
+.panel-body { padding: 18px; }
+
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 5px; font-family: var(--mono); }
+.field input, .field select {
+  width: 100%; padding: 8px 12px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text);
+  font-family: var(--mono); font-size: 0.85rem;
+  transition: border-color 0.2s;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(0,212,255,0.1);
+}
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.section-divider {
+  font-family: var(--cond); font-weight: 700; font-size: 0.65rem;
+  text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted);
+  padding: 10px 0 6px; border-top: 1px solid var(--border); margin-top: 4px;
+}
+
+/* ═══ QUICK SUMMARY CARDS ═════════════════════════════════════════════════ */
+.summary-cards {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+  margin-top: 16px;
+}
+.scard {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px;
+  transition: border-color 0.3s;
+}
+.scard.ok { border-color: rgba(34,197,94,0.4); }
+.scard.warn { border-color: rgba(245,158,11,0.4); }
+.scard.fail { border-color: rgba(239,68,68,0.4); }
+.scard-label { font-family: var(--mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.scard-val { font-family: var(--mono); font-size: 1.1rem; font-weight: 600; margin: 2px 0; }
+.scard-val.ok { color: var(--green); }
+.scard-val.warn { color: var(--amber); }
+.scard-val.fail { color: var(--red); }
+.scard-sub { font-size: 0.65rem; color: var(--muted); }
+
+/* ═══ LOAD CARDS ══════════════════════════════════════════════════════════ */
+.load-section { margin-bottom: 32px; }
+.section-title {
+  font-family: var(--cond); font-weight: 900; font-size: 1.1rem;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text); margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.load-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.lcard {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px; position: relative; overflow: hidden;
+}
+.lcard::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.lcard.snow::before { background: linear-gradient(90deg, #60a5fa, #93c5fd); }
+.lcard.wind::before { background: linear-gradient(90deg, #818cf8, #a78bfa); }
+.lcard.live::before { background: linear-gradient(90deg, var(--green), #86efac); }
+.lcard.dead::before { background: linear-gradient(90deg, var(--muted), #94a3b8); }
+.lcard-icon { font-size: 1.5rem; margin-bottom: 8px; }
+.lcard-label { font-family: var(--mono); font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 4px; }
+.lcard-val { font-family: var(--mono); font-size: 1.6rem; font-weight: 600; color: var(--text); }
+.lcard-unit { font-size: 0.75rem; color: var(--muted); }
+.lcard-sub { font-size: 0.65rem; color: var(--muted); margin-top: 6px; }
+.lcard-badge {
+  display: inline-block; font-family: var(--mono); font-size: 0.55rem;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  padding: 2px 7px; border-radius: 3px; margin-top: 6px;
+  background: rgba(0,212,255,0.1); color: var(--cyan); border: 1px solid rgba(0,212,255,0.2);
+}
+
+/* ═══ VISUALIZATION PANEL ═════════════════════════════════════════════════ */
+.viz-panel {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.viz-tabs {
+  display: flex; gap: 0;
+  border-bottom: 1px solid var(--border);
+}
+.viz-tab {
+  padding: 12px 20px; font-family: var(--sans); font-size: 0.75rem;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  cursor: pointer; border: none; background: transparent;
+  color: var(--muted); border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.viz-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+.viz-content { padding: 20px; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ═══ SVG STYLES ══════════════════════════════════════════════════════════ */
+.svg-wrap {
+  background: #070d1a;
+  border-radius: 8px; border: 1px solid var(--border);
+  overflow: hidden;
+}
+svg text { font-family: var(--mono); }
+
+/* ═══ NACHWEIS TABLE ══════════════════════════════════════════════════════ */
+.nachweis-section { margin-bottom: 32px; }
+.nachweis-table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--mono); font-size: 0.75rem;
+}
+.nachweis-table thead tr {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+.nachweis-table th {
+  padding: 10px 14px; text-align: left;
+  font-size: 0.6rem; text-transform: uppercase;
+  letter-spacing: 0.15em; color: var(--muted); font-weight: 600;
+}
+.nachweis-table td {
+  padding: 10px 14px; border-bottom: 1px solid rgba(30,58,95,0.4);
+  vertical-align: middle;
+}
+.nachweis-table tr:hover td { background: rgba(0,212,255,0.02); }
+.nachweis-table .component { color: var(--cyan); font-weight: 500; }
+.nachweis-table .formula { color: #93c5fd; font-size: 0.7rem; }
+.nachweis-table .val-ok { color: var(--green); }
+.nachweis-table .val-warn { color: var(--amber); }
+.nachweis-table .val-fail { color: var(--red); }
+.util-bar {
+  width: 100%; height: 6px; background: var(--bg3); border-radius: 3px;
+  overflow: hidden; margin-top: 4px;
+}
+.util-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.status-pill.ok { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+.status-pill.warn { background: rgba(245,158,11,0.1); color: var(--amber); border: 1px solid rgba(245,158,11,0.3); }
+.status-pill.fail { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+
+/* ═══ EXPORT BAR ══════════════════════════════════════════════════════════ */
+.export-bar {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.export-info h3 { font-family: var(--cond); font-weight: 700; font-size: 1rem; letter-spacing: 0.05em; }
+.export-info p { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+.export-btns { display: flex; gap: 10px; }
+.btn {
+  padding: 9px 20px; border-radius: 7px; border: none;
+  font-family: var(--sans); font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-primary { background: var(--cyan); color: #000; }
+.btn-primary:hover { background: #22e0ff; transform: translateY(-1px); }
+.btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ═══ DISCLAIMER ══════════════════════════════════════════════════════════ */
+.disclaimer {
+  background: rgba(245,158,11,0.05); border: 1px solid rgba(245,158,11,0.2);
+  border-radius: 8px; padding: 14px 18px;
+  font-size: 0.68rem; color: #d4a017; line-height: 1.6;
+  margin-top: 24px;
+}
+.disclaimer strong { color: var(--amber); }
+
+/* ═══ PROJECT MANAGER ═════════════════════════════════════════════════════ */
+.pm-bar {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px 24px;
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 24px; flex-wrap: wrap;
+}
+.pm-title { font-family: var(--cond); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); white-space: nowrap; }
+.pm-name-wrap { flex: 1; min-width: 180px; }
+.pm-name {
+  width: 100%; padding: 7px 12px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text); font-family: var(--mono); font-size: 0.85rem;
+}
+.pm-name:focus { outline: none; border-color: var(--cyan); }
+.pm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pm-autosave {
+  font-family: var(--mono); font-size: 0.62rem; color: var(--muted);
+  display: flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.pm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.pm-dot.saving { background: var(--amber); animation: pulse-ok 0.5s infinite; }
+
+.pm-recent {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; margin-bottom: 16px; overflow: hidden;
+}
+.pm-recent-head {
+  padding: 10px 18px; border-bottom: 1px solid var(--border);
+  font-family: var(--cond); font-weight: 700; font-size: 0.7rem;
+  text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.pm-recent-list { padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-recent-item {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 12px; cursor: pointer;
+  transition: all 0.15s; font-size: 0.72rem;
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 140px;
+}
+.pm-recent-item:hover { border-color: var(--cyan); background: rgba(0,212,255,0.05); }
+.pm-recent-item:hover .pm-ri-name { color: var(--cyan); }
+.pm-ri-name { font-family: var(--mono); font-weight: 600; font-size: 0.72rem; }
+.pm-ri-meta { font-family: var(--mono); font-size: 0.58rem; color: var(--muted); }
+.pm-ri-status { font-size: 0.6rem; }
+.pm-ri-del {
+  margin-left: auto; opacity: 0; background: none; border: none;
+  color: var(--red); cursor: pointer; font-size: 0.7rem; padding: 0 2px;
+  transition: opacity 0.1s;
+}
+.pm-recent-item:hover .pm-ri-del { opacity: 1; }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 18px;
+  font-family: var(--mono); font-size: 0.75rem; color: var(--text);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  animation: fadeIn 0.2s ease;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.ok { border-color: var(--green); }
+.toast.err { border-color: var(--red); }
+.toast.hidden { display: none; }
+
+/* ═══ ANIMATIONS ══════════════════════════════════════════════════════════ */
+@keyframes snowfall {
+  0% { transform: translateY(-10px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(30px); opacity: 0; }
+}
+@keyframes windgust {
+  0%, 100% { transform: scaleX(0.7); opacity: 0.4; }
+  50% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes drawline {
+  from { stroke-dashoffset: 1000; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pulse-ok { 0%,100%{opacity:1} 50%{opacity:0.7} }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.svg-snow-arrow { animation: snowfall 1.5s ease-in infinite; }
+.svg-snow-arrow:nth-child(2) { animation-delay: 0.3s; }
+.svg-snow-arrow:nth-child(3) { animation-delay: 0.6s; }
+.svg-snow-arrow:nth-child(4) { animation-delay: 0.9s; }
+.svg-wind-arrow { animation: windgust 2s ease-in-out infinite; }
+.svg-bmd { stroke-dasharray: 1000; animation: drawline 1.5s ease forwards; }
+
+.result-row { animation: fadeIn 0.4s ease both; }
+.result-row:nth-child(1) { animation-delay: 0.05s; }
+.result-row:nth-child(2) { animation-delay: 0.1s; }
+.result-row:nth-child(3) { animation-delay: 0.15s; }
+.result-row:nth-child(4) { animation-delay: 0.2s; }
+.result-row:nth-child(5) { animation-delay: 0.25s; }
+.result-row:nth-child(6) { animation-delay: 0.3s; }
+
+/* ═══ PRINT STYLES ════════════════════════════════════════════════════════ */
+@media print {
+  /* Wasserzeichen auf jeder Seite */
+  @page {
+    margin: 15mm 15mm 20mm 15mm;
+  }
+  body::after {
+    content: 'VORPRÜFUNG – KEIN STANDSICHERHEITSNACHWEIS';
+    position: fixed;
+    bottom: 8mm;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 7pt;
+    font-weight: 700;
+    color: #c00;
+    letter-spacing: 0.2em;
+    border-top: 1pt solid #c00;
+    padding-top: 3pt;
+  }
+  body {
+    background: #fff !important; color: #000 !important;
+    font-size: 10pt;
+  }
+  body::before { display: none; }
+  .mode-toggle, .export-bar, .header-right .badge { display: none; }
+  .header { border-bottom: 2px solid #000; padding: 10pt 0; margin-bottom: 20pt; }
+  .logo-mark { background: #000 !important; }
+  .logo-text, .logo-sub { color: #000 !important; }
+  .main-grid { grid-template-columns: 200pt 1fr; gap: 10pt; }
+  .panel, .lcard, .viz-panel, .nachweis-section {
+    background: #fff !important; border: 1px solid #ccc !important;
+    border-radius: 4pt;
+  }
+  .panel-head { background: #f0f0f0 !important; }
+  .panel-head .label { color: #333 !important; }
+  .section-title { color: #000 !important; }
+  .section-title::after { background: #ccc !important; }
+  .field label, .lcard-label, .scard-label { color: #666 !important; }
+  .field input, .field select {
+    background: #f8f8f8 !important; border: 1px solid #ccc !important;
+    color: #000 !important;
+  }
+  .lcard { background: #f8f8f8 !important; border: 1px solid #ccc !important; }
+  .lcard-val, .scard-val { color: #000 !important; }
+  .lcard-sub, .scard-sub { color: #666 !important; }
+  .lcard-badge { background: #e0e0e0 !important; color: #333 !important; border-color: #ccc !important; }
+  .nachweis-table { font-size: 8pt; }
+  .nachweis-table th { background: #f0f0f0 !important; color: #333 !important; }
+  .nachweis-table td { border-bottom: 1px solid #ddd !important; color: #000 !important; }
+  .nachweis-table .component { color: #1d4ed8 !important; }
+  .nachweis-table .formula { color: #1e40af !important; }
+  .nachweis-table .val-ok { color: #16a34a !important; }
+  .nachweis-table .val-warn { color: #d97706 !important; }
+  .nachweis-table .val-fail { color: #dc2626 !important; }
+  .status-pill.ok { background: #dcfce7 !important; color: #16a34a !important; border-color: #86efac !important; }
+  .status-pill.warn { background: #fef3c7 !important; color: #d97706 !important; border-color: #fcd34d !important; }
+  .status-pill.fail { background: #fee2e2 !important; color: #dc2626 !important; border-color: #fca5a5 !important; }
+  .util-bar { background: #e5e7eb !important; }
+  .disclaimer { background: #fffbeb !important; border-color: #d97706 !important; color: #92400e !important; }
+  svg { background: #f8f8f8 !important; }
+  .svg-wrap { border: 1px solid #ccc !important; }
+  .print-header {
+    display: block !important;
+    border: 2pt solid #000; padding: 15pt; margin-bottom: 20pt;
+    text-align: center;
+  }
+  .print-section-break { page-break-before: always; }
+  .print-norm-ref {
+    display: block !important;
+    background: #f8f8f8; border: 1px solid #ccc;
+    padding: 10pt; margin-bottom: 15pt; font-size: 8pt; color: #333;
+  }
+}
+.print-header, .print-section-break, .print-norm-ref { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- PRINT HEADER (only visible in print) -->
+<div class="print-header" id="printHeader">
+  <div style="font-size:18pt;font-weight:900;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.1em;">SNAPHOUSE · STRUKTURELLE VORPRÜFUNG</div>
+  <div id="printSubtitle" style="font-size:10pt;margin-top:5pt;color:#666;">Projekt: —</div>
+  <div style="font-size:8pt;color:#999;margin-top:3pt;">Erstellt: <span id="printDate"></span> · WikiHouse Skylark · EN 1991-1-3/4 · EN 1995-1-1</div>
+  <div style="font-size:7pt;color:#c00;margin-top:5pt;font-weight:bold;">NICHT FREIGEGEBENES DOKUMENT — STRUKTURELLE VORPRÜFUNG — KEIN ERSATZ FÜR EIN INGENIEURSGUTACHTEN</div>
+</div>
+
+<div class="print-norm-ref" id="printNormRef">
+  <strong>Normative Grundlagen:</strong> DIN EN 1990:2021 (Grundlagen), DIN EN 1991-1-1 (Eigenlasten),
+  DIN EN 1991-1-3 (Schneelasten), DIN EN 1991-1-4 (Windlasten), DIN EN 1995-1-1 (Holzbau EC5).
+  Materialangaben gemäß WikiHouse Skylark Engineering Documentation (wikihouse.cc/engineering).
+  Systemspezifische Querschnittswerte für WikiHouse Skylark 250 / OSB3 + WISA-Multiplex.
+  Alle Berechnungen: Service Class I (SC I), Nutzungskategorie A (Wohnen), γ<sub>M</sub> = 1.25.
+</div>
+
+<!-- ═══ HEADER ══════════════════════════════════════════════════════════════ -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <div>
+      <div class="logo-text">SnapHouse</div>
+      <div class="logo-sub">Structural Check · EC1 / EC5</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="badge">Vorprüfung · kein Gutachten</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" onclick="setMode('customer')" id="modeCustomer">Übersicht</button>
+      <button class="mode-btn" onclick="setMode('engineer')" id="modeEngineer">Ingenieur</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ WARNUNG BANNER ════════════════════════════════════════════════════ -->
+<div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.35);border-radius:8px;padding:12px 18px;margin-bottom:24px;display:flex;align-items:center;gap:14px;">
+  <span style="font-size:1.3rem;flex-shrink:0">⛔</span>
+  <div style="font-size:0.70rem;color:#fca5a5;line-height:1.6;">
+    <strong style="color:#ef4444;font-family:'Barlow Condensed',sans-serif;font-size:0.85rem;letter-spacing:0.08em;text-transform:uppercase;">
+      Strukturelle Vorprüfung — Kein Standsicherheitsnachweis
+    </strong><br>
+    Diese Berechnung dient der Orientierung. Für die Baugenehmigung (MBO/LBO) ist ein geprüfter
+    Standsicherheitsnachweis durch einen bauaufsichtlich anerkannten <strong style="color:#fff">Tragwerksplaner
+    oder Prüfingenieur</strong> zwingend erforderlich.
+  </div>
+</div>
+
+<!-- ═══ MAIN GRID ═══════════════════════════════════════════════════════════ -->
+<div class="main-grid">
+
+  <!-- INPUT PANEL -->
+  <div>
+    <div class="panel">
+      <div class="panel-head"><span class="label">📍 Standort & System</span></div>
+      <div class="panel-body">
+        <div class="section-divider">Standort</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Land</label>
+            <select id="inLand" onchange="onInputChange()">
+              <option value="DE">Deutschland</option>
+              <option value="AT">Österreich</option>
+              <option value="CH">Schweiz</option>
+              <option value="FR">Frankreich</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>PLZ</label>
+            <input type="text" id="inPLZ" value="57602" maxlength="5" onchange="onInputChange()" oninput="onInputChange()">
+          </div>
+        </div>
+        <div class="field">
+          <label>Ort (optional)</label>
+          <input type="text" id="inOrt" value="Folschviller" placeholder="z.B. München">
+        </div>
+        <div class="field">
+          <label>Geländehöhe ü. NN (m)</label>
+          <input type="number" id="inAlt" value="220" min="0" max="3000" onchange="onInputChange()">
+        </div>
+        <div class="field">
+          <label>Rauigkeitsklasse</label>
+          <select id="inRough" onchange="onInputChange()">
+            <option value="2">II – Offenes Gelände</option>
+            <option value="3" selected>III – Vorortlage</option>
+            <option value="4">IV – Stadtlage</option>
+          </select>
+        </div>
+
+        <div class="section-divider">Bausystem</div>
+        <div class="field-row">
+          <div class="field">
+            <label>System</label>
+            <select id="inSystem" onchange="onInputChange()">
+              <option value="250" selected>Skylark 250</option>
+              <option value="200">Skylark 200</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Spannweite</label>
+            <select id="inSpan" onchange="onInputChange()">
+              <option value="S">S (4.2 / 3.6 m)</option>
+              <option value="M" selected>M (4.8 / 4.2 m)</option>
+              <option value="L">L (5.4 / 4.8 m)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Trägermaterial (Balken)</label>
+          <select id="inMat" onchange="onInputChange()" style="border-color:var(--cyan)">
+            <option value="plywood" selected>WISA Multiplex / Konstruktionssperrholz (EN 636-3)</option>
+            <option value="osb3">OSB/3 (EN 13986) — konservativere Werte</option>
+          </select>
+        </div>
+        <div id="matInfo" style="font-family:var(--mono);font-size:0.62rem;color:var(--muted);padding:6px 10px;background:var(--bg3);border-radius:5px;margin-top:-8px;margin-bottom:8px;line-height:1.6;"></div>
+        <div class="field-row">
+          <div class="field">
+            <label>Geschosse</label>
+            <select id="inFloors" onchange="onInputChange()">
+              <option value="1" selected>1 (EG)</option>
+              <option value="2">2 (EG+OG)</option>
+              <option value="3">3 (EG+OG+OG2)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Länge (Module)</label>
+            <input type="number" id="inLength" value="6" min="2" max="20" onchange="onInputChange()">
+          </div>
+        </div>
+        <div class="field">
+          <label>Dachform</label>
+          <select id="inRoof" onchange="onInputChange()">
+            <option value="gable" selected>Giebeldach 42°</option>
+            <option value="mono">Pultdach 10°</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Gebäudeausrichtung (Nordpfeil °)</label>
+          <input type="number" id="inOrient" value="0" min="0" max="359" onchange="onInputChange()">
+        </div>
+
+        <div class="section-divider">Schnellbewertung</div>
+        <div class="summary-cards" id="summaryCards">
+          <div class="scard" id="sc_dach"><div class="scard-label">Dach</div><div class="scard-val">—</div><div class="scard-sub">—</div></div>
+          <div class="scard" id="sc_deck"><div class="scard-label">Decke</div><div class="scard-val">—</div><div class="scard-sub">—</div></div>
+          <div class="scard" id="sc_wall"><div class="scard-label">Wand</div><div class="scard-val">—</div><div class="scard-sub">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISUALIZATION PANEL -->
+  <div>
+    <div class="viz-panel">
+      <div class="viz-tabs">
+        <button class="viz-tab active" onclick="showVizTab('elevation')">Ansicht (Heatmap)</button>
+        <button class="viz-tab" onclick="showVizTab('section')">Querschnitt</button>
+        <button class="viz-tab" onclick="showVizTab('longit')">Längsschnitt</button>
+        <button class="viz-tab" onclick="showVizTab('floor')">Grundriss</button>
+      </div>
+      <div class="viz-content">
+        <div class="tab-pane active" id="tab_elevation">
+          <div class="svg-wrap"><svg id="svgElevation" width="100%" viewBox="0 0 700 380" style="display:block"></svg></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:5px;font-size:0.65rem;color:var(--muted);font-family:var(--mono)">
+              <div style="width:28px;height:8px;border-radius:2px;background:linear-gradient(90deg,#22c55e,#86efac)"></div>0–50% Auslastung
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:0.65rem;color:var(--muted);font-family:var(--mono)">
+              <div style="width:28px;height:8px;border-radius:2px;background:linear-gradient(90deg,#facc15,#f97316)"></div>50–80%
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:0.65rem;color:var(--muted);font-family:var(--mono)">
+              <div style="width:28px;height:8px;border-radius:2px;background:linear-gradient(90deg,#f97316,#ef4444)"></div>80–100%
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;font-size:0.65rem;color:var(--muted);font-family:var(--mono)">
+              <div style="width:28px;height:8px;border-radius:2px;background:#dc2626"></div>&gt;100% ❌
+            </div>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab_section">
+          <div class="svg-wrap"><svg id="svgSection" width="100%" viewBox="0 0 700 420" style="display:block"></svg></div>
+        </div>
+        <div class="tab-pane" id="tab_longit">
+          <div class="svg-wrap"><svg id="svgLongit" width="100%" viewBox="0 0 700 380" style="display:block"></svg></div>
+        </div>
+        <div class="tab-pane" id="tab_floor">
+          <div class="svg-wrap"><svg id="svgFloor" width="100%" viewBox="0 0 700 380" style="display:block"></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOAD CARDS ══════════════════════════════════════════════════════════ -->
+<div class="load-section">
+  <div class="section-title">Einwirkungen nach EN 1991</div>
+  <div class="load-cards">
+    <div class="lcard snow">
+      <div class="lcard-icon">❄️</div>
+      <div class="lcard-label">Schneelast Dach</div>
+      <div class="lcard-val"><span id="lv_snow">—</span> <span class="lcard-unit">kN/m²</span></div>
+      <div class="lcard-sub">Charakteristisch s = μ₁·Ce·Ct·sk</div>
+      <div class="lcard-badge" id="lb_snowzone">Zone —</div>
+    </div>
+    <div class="lcard wind">
+      <div class="lcard-icon">💨</div>
+      <div class="lcard-label">Winddruck (max)</div>
+      <div class="lcard-val"><span id="lv_wind">—</span> <span class="lcard-unit">kN/m²</span></div>
+      <div class="lcard-sub">Staudruck qp nach EC1-4</div>
+      <div class="lcard-badge" id="lb_windzone">Zone —</div>
+    </div>
+    <div class="lcard live">
+      <div class="lcard-icon">🏠</div>
+      <div class="lcard-label">Nutzlast Decke</div>
+      <div class="lcard-val">2.00 <span class="lcard-unit">kN/m²</span></div>
+      <div class="lcard-sub">Kategorie A (Wohnen) EC1-1</div>
+      <div class="lcard-badge">Normwert</div>
+    </div>
+    <div class="lcard dead">
+      <div class="lcard-icon">⚖️</div>
+      <div class="lcard-label">Eigengewicht (Dach)</div>
+      <div class="lcard-val"><span id="lv_dead">—</span> <span class="lcard-unit">kN/m</span></div>
+      <div class="lcard-sub">G = SW<sub>beam</sub> + G<sub>imposed</sub>·i<sub>beam</sub></div>
+      <div class="lcard-badge">Skylark-System</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST ════════════════════════════════════════════════════════════════ -->
+<div class="toast hidden" id="toast"></div>
+
+<!-- ═══ PROJECT MANAGER ══════════════════════════════════════════════════════ -->
+<div id="pmRecent" class="pm-recent" style="display:none">
+  <div class="pm-recent-head">
+    <span>📁 Zuletzt geöffnet</span>
+    <button class="btn btn-secondary" style="padding:3px 10px;font-size:0.65rem" onclick="clearRecent()">Alle löschen</button>
+  </div>
+  <div class="pm-recent-list" id="pmRecentList"></div>
+</div>
+
+<div class="pm-bar">
+  <span class="pm-title">💾 Projekt</span>
+  <div class="pm-name-wrap">
+    <input class="pm-name" id="pmName" placeholder="Projektname…" value="Mein SnapHouse">
+  </div>
+  <div class="pm-btns">
+    <button class="btn btn-secondary" onclick="saveProject()" title="Projekt als JSON speichern">⬇ Speichern</button>
+    <label class="btn btn-secondary" style="cursor:pointer;margin:0" title="Projekt aus JSON laden">
+      ⬆ Laden<input type="file" accept=".json,.shp" style="display:none" onchange="loadProjectFile(event)">
+    </label>
+    <button class="btn btn-secondary" onclick="exportAllSVG()" title="Alle Schnitte als SVG-Paket">📐 SVG-Paket</button>
+    <button class="btn btn-primary" onclick="printReport()">📄 Prüfbericht PDF</button>
+  </div>
+  <div class="pm-autosave">
+    <div class="pm-dot" id="pmDot"></div>
+    <span id="pmSaveInfo">Bereit</span>
+  </div>
+</div>
+
+<!-- ═══ EXPORT BAR ══════════════════════════════════════════════════════════ -->
+<div class="export-bar">
+  <div class="export-info">
+    <h3>📄 Struktureller Vorbericht</h3>
+    <p>PDF-Export · DIN A4 · Deckblatt + Nachweis-Tabellen + Schnittzeichnungen</p>
+  </div>
+  <div class="export-btns">
+    <button class="btn btn-secondary" onclick="exportSVG()">SVG Schnitte</button>
+    <button class="btn btn-primary" onclick="printReport()">Prüfbericht PDF</button>
+  </div>
+</div>
+
+<!-- ═══ NACHWEIS TABLE ══════════════════════════════════════════════════════ -->
+<div class="nachweis-section">
+  <div class="section-title">Nachweise nach EN 1995-1-1 (Eurocode 5)</div>
+  <div class="panel" style="overflow:hidden">
+    <table class="nachweis-table" id="nachweisTable">
+      <thead>
+        <tr>
+          <th>Bauteil / Nachweis</th>
+          <th>Formel / Bedingung</th>
+          <th>Einwirkung S<sub>d</sub></th>
+          <th>Widerstand R<sub>d</sub></th>
+          <th>Auslastung η</th>
+          <th>Norm</th>
+          <th>Bewertung</th>
+        </tr>
+      </thead>
+      <tbody id="nachweisBody">
+        <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted);font-family:var(--mono)">Eingaben oben ausfüllen — Nachweise werden automatisch berechnet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="disclaimer">
+  <strong>⚠️ Strukturelle Vorprüfung — kein Standsicherheitsnachweis</strong><br>
+  Normgrundlage: DIN EN 1990:2021, DIN EN 1991-1-3/NA:2019, DIN EN 1991-1-4/NA, DIN EN 1995-1-1/NA:2013.
+  Berechnung vereinfacht nach WikiHouse-Ingenieursmethodik. PLZ-Zonenzuordnung vereinfacht —
+  maßgeblich sind die amtlichen Karten der DIN-Normen.
+  <strong>Diese Ausgabe ersetzt keinen Standsicherheitsnachweis und ist nicht baugenehmigungsfähig.</strong>
+</div>
+
+<div style="margin-top:20px;border:2px solid #ef4444;border-radius:10px;padding:20px 24px;background:rgba(239,68,68,0.07);page-break-inside:avoid" id="finalWarning">
+  <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1.05rem;letter-spacing:0.12em;text-transform:uppercase;color:#ef4444;margin-bottom:10px;display:flex;align-items:center;gap:10px;">
+    <span style="font-size:1.4rem">⛔</span>
+    Diese Ausgabe ist KEIN genehmigungsfähiges Statik-Dokument
+  </div>
+  <div style="font-size:0.72rem;color:#fca5a5;line-height:1.8;">
+    <strong style="color:#fff;display:block;margin-bottom:6px;">
+      Für die Baugenehmigung nach MBO / LBO ist zwingend ein geprüfter Standsicherheitsnachweis
+      durch einen bauaufsichtlich anerkannten Tragwerksplaner oder Prüfingenieur erforderlich.
+    </strong>
+    Alle Berechnungen sind vereinfachte Vorprüfungen auf Basis normkonformer Ansätze nach
+    DIN EN 1990, DIN EN 1991-1-3/4 und DIN EN 1995-1-1 inkl. Nationaler Anhänge (DE).
+    Die PLZ-basierte Lastzonenzuordnung ist vereinfacht und ersetzt nicht die Prüfung der
+    amtlichen Zonenkarten gemäß DIN EN 1991-1-3/NA und DIN EN 1991-1-4/NA.<br><br>
+    Nicht abgedeckt durch diese Vorprüfung: Fundament / Bodenplatte (DIN EN 1997),
+    Verbindungsmittel im Detail, Brandschutznachweis (MBO §26–28, GEG), Erdbeben
+    (DIN EN 1998), Sonderlagen (Berglagen &gt; 1500m ü. NN, Küste), Schall- und Wärmeschutz.
+  </div>
+  <div style="margin-top:12px;padding:10px 14px;background:rgba(239,68,68,0.15);border-radius:6px;font-size:0.68rem;color:#fca5a5;">
+    <strong style="color:#fff">Empfehlung:</strong>
+    Nutzen Sie dieses Tool zur Vorbereitung des Gesprächs mit Ihrem Tragwerksplaner.
+    Die berechneten Lastansätze und Auslastungswerte können als Grundlage für die
+    Erstbeurteilung dienen — die finale Freigabe obliegt ausschließlich dem beauftragten Ingenieur.
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SNAPHOUSE STATIK ENGINE v2.0
+   Normgrundlagen:
+   - DIN EN 1990:2021          Grundlagen der Tragwerksplanung
+   - DIN EN 1991-1-1/NA:2010   Eigenlasten
+   - DIN EN 1991-1-3/NA:2019   Schneelasten
+   - DIN EN 1991-1-4/NA:2021   Windlasten
+   - DIN EN 1995-1-1/NA:2013   Holzbau (Eurocode 5)
+   - WikiHouse Skylark Engineering Documentation (wikihouse.cc/engineering)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+// ─── MATERIAL PROPERTIES ──────────────────────────────────────────────────────
+// Quellen: WikiHouse Engineering Docs + EN 13986 (OSB) + EN 636 (Plywood)
+// Alle Festigkeitswerte: charakteristische Werte fk [MPa]
+// Steifigkeitswerte: mittlere Werte [N/mm²] (EN 1995-1-1 §2.2.2)
+const MAT = {
+  // ── OSB/3 (Hauptmaterial WikiHouse-Kassetten, Wände) ─────────────────────
+  // Quelle: WikiHouse Engineering Docs → "OSB3 for WikiHouse cassettes"
+  // EN 13986 Festigkeitsklasse OSB/3
+  osb3: {
+    id: 'osb3',
+    name: 'OSB/3 (WikiHouse Standard)',
+    norm: 'EN 13986',
+    // Festigkeitswerte [MPa]
+    fb0:  14.8,   // Biegefestigkeit parallel
+    fb90:  7.4,   // Biegefestigkeit senkrecht
+    fc0:  14.8,   // Druckfestigkeit parallel
+    fc90: 12.4,   // Druckfestigkeit senkrecht (für Auflager)
+    ft0:   9.0,   // Zugfestigkeit parallel
+    fs:    6.8,   // Schubfestigkeit (Platte)
+    // Steifigkeitswerte [N/mm²]
+    E0:  4900,    // Elastizitätsmodul parallel (mittlerer Wert)
+    E90: 1980,    // Elastizitätsmodul senkrecht
+    G:   1080,    // Schubmodul
+    // Rohdichte [kg/m³]
+    rho: 620,
+    // Bemessungsparameter EN 1995-1-1
+    gammaM: 1.25,
+    // kdef nach EN 1995-1-1 Tabelle 3.2 (NKL 1)
+    kdef: 1.50,   // KORREKTUR: OSB/3 kdef=1.50 (nicht 0.8!)
+    // kmod nach EN 1995-1-1 Tabelle 3.1 (NKL 1)
+    kmod: {
+      perm: 0.30,   // Ständige Einwirkung
+      lt:   0.45,   // Langzeiteinwirkung
+      mt:   0.65,   // Mittelzeiteinwirkung
+      st:   0.85,   // Kurzzeiteinwirkung (Schnee)
+      inst: 1.10    // Sehr kurze Einwirkung (Wind)
+    },
+    // Bauaufsichtlicher Verwendbarkeitsnachweis
+    CE: 'EN 13986 CE-Zertifizierung erforderlich'
+  },
+
+  // ── WISA Multiplex / Konstruktionssperrholz (Stürze, Träger) ────────────
+  // Quelle: WikiHouse Engineering Docs → "Wisa Plywood for lintels"
+  // EN 636 Klasse 3 (Außenbereich)
+  plywood: {
+    id: 'plywood',
+    name: 'WISA Multiplex / Konstruktionssperrholz',
+    norm: 'EN 636-3',
+    // Festigkeitswerte [MPa]
+    fb0:  20.4,
+    fb90: 13.0,
+    fc0:  16.7,
+    fc90:  8.0,
+    ft0:  10.0,
+    fs:    3.5,
+    // Steifigkeitswerte [N/mm²]
+    E0:  8200,    // WikiHouse Referenzwert (WISA-Sperrholz parallel)
+    E90: 3800,
+    G:    350,
+    rho:  450,
+    gammaM: 1.25,
+    // kdef nach EN 1995-1-1 Tabelle 3.2 (NKL 1)
+    kdef: 0.80,   // Struktursperrholz SC1
+    // kmod nach EN 1995-1-1 Tabelle 3.1 (NKL 1)
+    kmod: {
+      perm: 0.60,
+      lt:   0.70,
+      mt:   0.80,
+      st:   0.90,   // Kurzzeiteinwirkung (Schnee)
+      inst: 1.10
+    },
+    CE: 'EN 636-3 CE-Zertifizierung erforderlich'
+  }
+};
+
+// ─── QUERSCHNITTSWERTE (WikiHouse Skylark, M-Span Referenz) ──────────────────
+// Quelle: WikiHouse Engineering PDFs "Design of a floor and wall for gravity loads"
+//         "Design of a pitched roof for gravity loads"
+// Referenzwerte für Skylark M-Spann (L_ref = 5738 mm Sparrenachsmaß):
+// EI_eff basiert auf WISA-Plywood-Träger (E=8170 N/mm², I=28765×10⁴ mm⁴)
+// Bei OSB3-Kassetten: EI_eff skaliert mit E0_osb3/E0_plywood
+const SEC_REF = {
+  W_eff:  1135296,                    // mm³ effektives Widerstandsmoment
+  EI_eff_plywood: 8170 * 28765e4,     // N·mm² (WikiHouse Referenz = WISA)
+  EI_eff_osb3:    4900/8200 * 8170 * 28765e4, // N·mm² skaliert auf OSB3 E0
+  kr:     2295e6,                     // N·mm/rad Gelenk-Drehsteifigkeit
+  a_ref:  1700,                       // mm Abstand Gelenk–Auflager
+  Av:     9300,                       // mm² Schubquerschnitt (Steg)
+  Gbeam_plywood: 0.46,                // kN/m Eigengewicht (M-Span, Plywood)
+  Gbeam_osb3:    0.46 * 620/450,      // kN/m skaliert auf OSB3-Rohdichte
+  L_ref:  5738,                       // mm Referenzspannweite
+  ibeam:  0.600,                      // m Trägerabstand (600mm Raster)
+  t_panel: 18                         // mm Plattendicke
+};
+
+// ─── PLZ → LASTZONE LOOKUP (DIN EN 1991-1-3/NA + DIN EN 1991-1-4/NA) ────────
+// Schneelastzonen nach DIN EN 1991-1-3/NA:2019 Tabelle NA.1
+// Windlastzonen nach DIN EN 1991-1-4/NA:2021 Karte
+// Format: [plz_from, plz_to, sk0 (kN/m²), vb0 (m/s), schnee_zone, wind_zone]
+const PLZ_ZONES_DE = [
+  // Küste / Norddeutschland — hohe Windlasten, geringe Schneelasten
+  [20000,25999, 0.65, 30.0, '1',  '4'],  // Hamburg / Schleswig-Holstein Küste
+  [26000,27999, 0.65, 27.5, '1',  '3'],  // Niedersachsen Küste
+  [17000,19999, 0.65, 27.5, '1',  '3'],  // Mecklenburg Küste
+  [10000,16999, 0.65, 27.5, '1',  '3'],  // Berlin/Brandenburg
+  [28000,29999, 0.65, 25.0, '1',  '2'],  // Bremen
+  // Norddeutsche Tiefebene
+  [18000,19999, 0.65, 25.0, '1',  '2'],
+  [30000,39999, 0.85, 25.0, '2',  '2'],  // Niedersachsen/NRW Nord
+  [40000,48999, 0.65, 25.0, '1',  '2'],  // NRW
+  [49000,54999, 0.85, 25.0, '2',  '2'],  // Münsterland/Osnabrück
+  // Westdeutschland / Mittelgebirge
+  [55000,56999, 0.85, 25.0, '2',  '2'],  // Koblenz / Westerwald
+  [57000,57999, 0.85, 22.5, '2',  '1'],  // Siegerland / Folschviller-Bereich
+  [58000,58999, 0.85, 22.5, '2',  '1'],
+  [59000,59999, 0.85, 25.0, '2',  '2'],
+  // Rhein-Main / Frankfurt
+  [60000,65999, 0.85, 22.5, '2',  '1'],
+  [66000,66999, 0.85, 22.5, '2',  '1'],  // Saarland
+  [67000,69999, 0.85, 22.5, '2',  '1'],  // Pfalz / Heidelberg
+  // Baden-Württemberg
+  [70000,75999, 0.85, 22.5, '2',  '1'],  // Stuttgart / Heilbronn
+  [76000,79999, 1.10, 22.5, '2a', '1'],  // Schwarzwald Nordrand
+  [78000,79999, 1.10, 22.5, '3',  '1'],  // Schwarzwald Hochlagen
+  // Bayern
+  [80000,84999, 1.10, 22.5, '3',  '1'],  // München / Oberbayern
+  [85000,87999, 1.10, 22.5, '3',  '1'],  // Landshut / Passau
+  [88000,88999, 1.10, 22.5, '3',  '1'],  // Bodensee / Allgäu
+  [89000,89999, 1.10, 22.5, '3',  '1'],
+  [90000,95999, 0.85, 22.5, '2',  '1'],  // Franken
+  [96000,99999, 1.06, 22.5, '2a', '1'],  // Oberfranken / Fichtelgebirge
+  // Sachsen / Thüringen
+  [4000,  9999, 1.06, 22.5, '2a', '1'],
+  [1000,  3999, 0.65, 25.0, '1',  '2'],  // Sachsen flach
+];
+
+function getZoneDE(plz) {
+  const p = parseInt(plz);
+  for (let i = PLZ_ZONES_DE.length - 1; i >= 0; i--) {
+    const z = PLZ_ZONES_DE[i];
+    if (p >= z[0] && p <= z[1]) return { sk0: z[2], vb0: z[3], snow_zone: z[4], wind_zone: z[5] };
+  }
+  return { sk0: 0.85, vb0: 25.0, snow_zone: '2', wind_zone: '2' };
+}
+
+function getZone(land, plz) {
+  if (land === 'DE') return getZoneDE(plz);
+  if (land === 'AT') {
+    const p = parseInt(plz);
+    if (p >= 6900 && p < 7000) return { sk0:2.50, vb0:28.0, snow_zone:'Alpin', wind_zone:'3' };
+    if (p >= 6000 && p < 6900) return { sk0:1.50, vb0:26.0, snow_zone:'3', wind_zone:'2' };
+    if (p >= 1000 && p < 2000) return { sk0:0.75, vb0:23.0, snow_zone:'1', wind_zone:'1' };
+    return { sk0:1.10, vb0:24.0, snow_zone:'2', wind_zone:'1' };
+  }
+  if (land === 'CH') {
+    const p = parseInt(plz);
+    if (p >= 7000 && p < 8000) return { sk0:2.50, vb0:28.0, snow_zone:'H4', wind_zone:'2' };
+    if (p >= 6000 && p < 7000) return { sk0:1.50, vb0:26.0, snow_zone:'H3', wind_zone:'2' };
+    if (p >= 1000 && p < 2000) return { sk0:0.70, vb0:23.0, snow_zone:'H1', wind_zone:'1' };
+    return { sk0:1.00, vb0:24.0, snow_zone:'H2', wind_zone:'1' };
+  }
+  if (land === 'FR') return { sk0:0.85, vb0:24.0, snow_zone:'A2', wind_zone:'2' };
+  return { sk0:0.85, vb0:25.0, snow_zone:'—', wind_zone:'—' };
+}
+
+// ─── GEBÄUDEGEOMETRIE ─────────────────────────────────────────────────────────
+function getBuildingGeo(system, span, floors, length_mod) {
+  // Skylark Spannweiten nach system
+  const SPANS = {
+    S:  { 250: 4200, 200: 3600 },
+    M:  { 250: 4800, 200: 4200 },
+    L:  { 250: 5400, 200: 4800 }
+  };
+  const span_mm   = (SPANS[span] || SPANS.M)[parseInt(system)] || 4800;
+  const wall_h_mm = parseInt(system) === 250 ? 3000 : 2400; // XL-Wandhöhe als Bemessungsgrundlage
+  const length_mm = Math.round(length_mod) * 600;
+  const roof_angle = 42; // Skylark Satteldach
+  const roof_rise  = (span_mm / 2) * Math.tan(roof_angle * Math.PI / 180);
+  const total_h_m  = (wall_h_mm * parseInt(floors) + roof_rise) / 1000;
+
+  // Gebäudeklasse nach MBO §2 Abs. 3
+  const FHOK = (wall_h_mm * parseInt(floors)) / 1000; // Fußbodenoberkante letztes Geschoss
+  let gkl, gkl_note;
+  if (FHOK <= 7.0 && parseInt(floors) <= 2) {
+    gkl = 'GKL 1–2'; gkl_note = 'F30-B ausreichend (§ 26 MBO)';
+  } else if (FHOK <= 13.0) {
+    gkl = 'GKL 3';   gkl_note = 'F90-B erforderlich (§ 27 MBO)';
+  } else {
+    gkl = 'GKL 4–5'; gkl_note = 'WikiHouse nicht zugelassen — Sonderbaurecht';
+  }
+
+  return {
+    span: span_mm,        span_m: span_mm / 1000,
+    length: length_mm,    length_m: length_mm / 1000,
+    floors: parseInt(floors),
+    wall_h: wall_h_mm,    wall_h_m: wall_h_mm / 1000,
+    total_wall_h: wall_h_mm * parseInt(floors),
+    total_h_m,
+    roof_angle, roof_rise,
+    system: parseInt(system),
+    FHOK, gkl, gkl_note
+  };
+}
+
+// ─── LASTERMITTLUNG ──────────────────────────────────────────────────────────
+function calcLoads(land, plz, altitude_m, rough_cat, geo) {
+  const zone = getZone(land, plz);
+
+  // ── Schneelast (DIN EN 1991-1-3/NA:2019) ────────────────────────────────
+  // Bodenschneelast sk mit Höhenkorrektur nach DIN NA Gl. (NA.1)
+  let sk;
+  const A = altitude_m;
+  if (land === 'DE') {
+    const z = zone.snow_zone;
+    if (z === '1')  sk = A > 400 ? 0.19 + 0.91 * Math.pow((A + 140) / 750, 2) : 0.65;
+    else if (z === '1a') sk = A > 400 ? 0.25 + 1.91 * Math.pow((A + 140) / 750, 2) : 0.81;
+    else if (z === '2')  sk = A > 400 ? 0.25 + 1.91 * Math.pow((A + 140) / 750, 2) : 0.85;
+    else if (z === '2a') sk = A > 400 ? 0.31 + 2.91 * Math.pow((A + 140) / 750, 2) : 1.06;
+    else if (z === '3')  sk = A > 400 ? 0.38 + 3.64 * Math.pow((A + 140) / 750, 2) : 1.25;
+    else sk = zone.sk0 * (A > 400 ? 1 + Math.pow(A / 350, 2) : 1.0);
+    sk = Math.max(sk, 0.65); // Mindestwert DIN NA
+  } else {
+    sk = zone.sk0 * (A > 400 ? (1 + Math.pow(A / 350, 2)) : 1.0);
+  }
+
+  // Formbeiwert μ1 nach EN 1991-1-3 Tabelle 5.2 (Pultdach/Satteldach)
+  const alpha = geo.roof_angle;
+  const mu1   = alpha <= 30 ? 0.80 : alpha >= 60 ? 0.0 : 0.80 * (60 - alpha) / 30;
+  // Ce = 1.0 (normal exponiert), Ct = 1.0 (kein Wärmedurchgang)
+  const s_roof  = mu1 * 1.0 * 1.0 * sk;           // kN/m² Schneelast Dach
+  const Qsnow   = s_roof * SEC_REF.ibeam;           // kN/m je Balken
+
+  // ── Windlast (DIN EN 1991-1-4/NA:2021) ──────────────────────────────────
+  // Basiswindgeschwindigkeit vb = cdir × cseason × vb0 = 1.0 × 1.0 × vb0
+  const vb0 = zone.vb0;
+  const qb  = 0.5 * 1.25 * vb0 * vb0 / 1000;      // kN/m² Basisstaudruck
+  // Bezugshöhe ze = Traufhöhe (konservativ)
+  const ze  = Math.max(geo.total_wall_h / 1000, 2.0);
+  // Geländekategorien DIN NA Tabelle NA.B.1
+  const GK = {
+    1: { z0:0.010, zmin:1.0, kr:0.170 },   // Küste
+    2: { z0:0.050, zmin:2.0, kr:0.190 },   // Offenes Gelände
+    3: { z0:0.300, zmin:5.0, kr:0.215 },   // Vorortlage
+    4: { z0:1.000, zmin:10.0, kr:0.234 }   // Stadtlage
+  };
+  const gk   = GK[Math.min(Math.max(rough_cat, 1), 4)];
+  const z_eff = Math.max(ze, gk.zmin);
+  const cr    = gk.kr * Math.log(z_eff / gk.z0);   // Rauigkeitsfaktor
+  const Iv    = 1.0 / (Math.log(z_eff / gk.z0));   // Turbulenzintensität
+  const qp    = qb * Math.pow(cr, 2) * (1 + 7 * Iv); // kN/m² Böenstaudruck
+
+  // Winddruckbeiwerte cpe,10 nach EN 1991-1-4 Tabelle 7.2D (Satteldach)
+  // Cp,net (Luv-Wand) = 0.8, Abminderung für fehlende Korrelation: 0.85
+  const Cp_wall = 1.2 * 0.85;                      // netto Wanddruck
+  const Qwind   = qp * Cp_wall * SEC_REF.ibeam;    // kN/m je Träger
+
+  // ── Eigenlasten Skylark-System ────────────────────────────────────────────
+  // G_beam nach WikiHouse Engineering Docs (M-Span WISA-Träger)
+  const Gbeam_plywood = SEC_REF.Gbeam_plywood * (geo.span_m / (SEC_REF.L_ref / 1000));
+  const Gbeam_osb3    = SEC_REF.Gbeam_osb3    * (geo.span_m / (SEC_REF.L_ref / 1000));
+  // Aufbaulast Dach (Eindeckung, Konterlattung, Dämmung)
+  const Gimposed_roof  = 0.50; // kN/m²
+  // Aufbaulast Decke (Estrich, Belag, Dämmung nach ÖNORM B 1991-1-1)
+  const Gimposed_floor = 1.00; // kN/m² (erhöht auf 1.0 für Wohngebäude mit Estrich)
+
+  const DL_roof_plywood  = Gbeam_plywood + Gimposed_roof  * SEC_REF.ibeam;
+  const DL_roof_osb3     = Gbeam_osb3    + Gimposed_roof  * SEC_REF.ibeam;
+  const DL_floor_plywood = 0.46          + Gimposed_floor * SEC_REF.ibeam;
+  const DL_floor_osb3    = Gbeam_osb3    + Gimposed_floor * SEC_REF.ibeam;
+
+  // ── Nutzlast (EN 1991-1-1 Kategorie A – Wohnen) ──────────────────────────
+  const IL_floor = 2.0;                              // kN/m² (Kat. A nach EC1)
+  const Qfloor   = IL_floor * SEC_REF.ibeam;         // kN/m je Träger
+
+  // ── Kombinationsbeiwerte EN 1990 NA.A1 Tabelle NA.A.1.1 ─────────────────
+  // Schnee (Dach): ψ0=0.5, ψ1=0.2, ψ2=0.0  (A ≤ 1000m)
+  // Nutzlast Kat.A: ψ0=0.7, ψ1=0.5, ψ2=0.3
+  // Wind: ψ0=0.6, ψ1=0.2, ψ2=0.0
+  const PSI = {
+    snow:  { psi0:0.5, psi1:0.2, psi2:0.0 },
+    live:  { psi0:0.7, psi1:0.5, psi2:0.3 },
+    wind:  { psi0:0.6, psi1:0.2, psi2:0.0 }
+  };
+
+  return {
+    zone, sk, mu1, s_roof, Qsnow,
+    qb, qp, vb0, Qwind,
+    Gimposed_roof, Gimposed_floor,
+    Gbeam_plywood, Gbeam_osb3,
+    DL_roof_plywood, DL_roof_osb3,
+    DL_floor_plywood, DL_floor_osb3,
+    IL_floor, Qfloor, PSI
+  };
+}
+
+// ─── NACHWEISE DACHBALKEN (EN 1995-1-1 + WikiHouse Methodik) ─────────────────
+function checkRoofBeam(geo, loads, matKey) {
+  const mat = MAT[matKey] || MAT.plywood;
+  const alpha_rad = geo.roof_angle * Math.PI / 180;
+  // Sparrenlänge entlang Schräge (halbe Gebäudebreite / cos α)
+  const L_rafter = (geo.span_m / 2) / Math.cos(alpha_rad);
+  const L_eff    = L_rafter * 1000; // mm
+
+  // Querschnittswerte skaliert auf tatsächliche Spannweite
+  const ratio   = L_eff / SEC_REF.L_ref;
+  const W_eff   = SEC_REF.W_eff * ratio;
+  const EI_base = matKey === 'osb3' ? SEC_REF.EI_eff_osb3 : SEC_REF.EI_eff_plywood;
+  const EI_eff  = EI_base * Math.pow(ratio, 1.5);
+  const kr      = SEC_REF.kr;
+  const a       = SEC_REF.a_ref * ratio;
+
+  // Lasten
+  const DL = matKey === 'osb3' ? loads.DL_roof_osb3 : loads.DL_roof_plywood;
+  const QL_s = loads.Qsnow;
+  const QL_w = loads.Qwind;
+  const { PSI } = loads;
+
+  // ── ULS Lastkombinationen nach EN 1990 Gl. 6.10 ──────────────────────────
+  // Leiteinwirkung Schnee: 1.35G + 1.5S + 1.5×ψ0,w×W
+  const q_ULS_S = 1.35 * DL + 1.5 * QL_s + 1.5 * PSI.wind.psi0 * QL_w;
+  // Leiteinwirkung Wind:   1.35G + 1.5W + 1.5×ψ0,s×S
+  const q_ULS_W = 1.35 * DL + 1.5 * QL_w + 1.5 * PSI.snow.psi0 * QL_s;
+  // Nur ständige + quasi-ständige: 1.35G + 1.5×ψ2,s×S
+  const q_ULS_G = 1.35 * DL + 1.5 * PSI.snow.psi2 * QL_s;
+  const q_ULS   = Math.max(q_ULS_S, q_ULS_W, q_ULS_G);
+  // Leiteinwirkung bestimmen
+  const isSnowLead = q_ULS_S >= q_ULS_W;
+
+  // ── SLS Lastkombinationen (EN 1990 Gl. 6.14b, 6.15b, 6.16b) ─────────────
+  const q_SLS_char  = DL + QL_s;                                          // charakteristisch
+  const q_SLS_freq  = DL + PSI.snow.psi1 * QL_s;                         // häufig
+  const q_SLS_qp    = DL + PSI.snow.psi2 * QL_s;                         // quasi-ständig
+
+  // ── Bemessungsmomente ─────────────────────────────────────────────────────
+  const Msd_uls = q_ULS * Math.pow(L_eff / 1000, 2) / 8;    // kNm ULS
+  const Msd_qp  = q_SLS_qp * Math.pow(L_eff / 1000, 2) / 8; // kNm SLS quasi-ständig
+
+  // ── Bemessungswiderstände MRd ─────────────────────────────────────────────
+  // MRd,0 = W_eff × fb0 / 10⁶  [kNm] (unfaktoriert)
+  const MRd_0 = W_eff * mat.fb0 / 1e6;
+  // Leiteinwirkung bestimmt kmod
+  const kmod_uls = isSnowLead ? mat.kmod.st : mat.kmod.inst;
+  const kmod_perm = mat.kmod.perm;
+  const MRd_uls  = kmod_uls  * MRd_0 / mat.gammaM;   // kNm
+  const MRd_perm = kmod_perm * MRd_0 / mat.gammaM;   // kNm
+
+  const util_bend_uls  = Msd_uls  / MRd_uls;
+  const util_bend_perm = Msd_qp   / MRd_perm;
+
+  // ── Querkraftnachweis ─────────────────────────────────────────────────────
+  // Vsd = q_ULS × L/2  [kN]
+  const Vsd = q_ULS * L_eff / 2000;
+  // Vrd = Av × (fv,k / √3) × kmod / γM  [kN]
+  const Vrd = SEC_REF.Av * (mat.fs / Math.sqrt(3)) * kmod_uls / (mat.gammaM * 1000);
+  const util_shear = Vsd / Vrd;
+
+  // ── Durchbiegungsnachweise SLS ────────────────────────────────────────────
+  // Formeln nach WikiHouse Engineering Docs (Gelenk-Balken mit Drehsteife kr)
+  // d_el = 5×q×L⁴/(384×EI) + q×a²/(2×kr)×(L-a)
+  const L = L_eff;
+  const d_el = (5 * q_SLS_char * Math.pow(L, 4)) / (384 * EI_eff) +
+               (q_SLS_char * Math.pow(a, 2)) / (2 * kr) * (L - a);
+  // d_lt = d_el × (q_qp/q_fr) × (1 + kdef)  Endkriechverformung
+  const kfac = q_SLS_qp > 0 ? q_SLS_qp / q_SLS_char : 0;
+  const d_lt = d_el * kfac * (1 + mat.kdef);
+  const d_fin = d_el + d_lt;                 // Gesamtverformung
+
+  // Grenzwerte DIN EN 1995-1-1 + NA: Dach d ≤ L/250
+  const d_lim_el = L / 300;
+  const d_lim_lt = L / 250;
+
+  const matLabel = mat.name.split(' ')[0];
+  return [
+    { component: `Dachbalken (${matLabel})`,
+      check: `ULS Biegung — Leiteinw. ${isSnowLead?'Schnee':'Wind'} (kmod=${kmod_uls})`,
+      formula: `M<sub>sd</sub> = ${Msd_uls.toFixed(2)} kNm ≤ M<sub>Rd</sub>`,
+      Sd: Msd_uls.toFixed(2)+' kNm', Rd: MRd_uls.toFixed(2)+' kNm',
+      util: util_bend_uls, ok: util_bend_uls <= 1.0,
+      norm: 'EN 1995-1-1 §6.1.6' },
+    { component: '',
+      check: `ULS Biegung — ständige Komb. (kmod=${kmod_perm})`,
+      formula: `M<sub>sd,qp</sub> = ${Msd_qp.toFixed(2)} kNm ≤ M<sub>Rd,perm</sub>`,
+      Sd: Msd_qp.toFixed(2)+' kNm', Rd: MRd_perm.toFixed(2)+' kNm',
+      util: util_bend_perm, ok: util_bend_perm <= 1.0,
+      norm: 'EN 1995-1-1 §6.1.6' },
+    { component: '',
+      check: 'ULS Querkraft',
+      formula: `V<sub>sd</sub> = ${Vsd.toFixed(2)} kN ≤ V<sub>Rd</sub>`,
+      Sd: Vsd.toFixed(2)+' kN', Rd: Vrd.toFixed(2)+' kN',
+      util: util_shear, ok: util_shear <= 1.0,
+      norm: 'EN 1995-1-1 §6.1.7' },
+    { component: '',
+      check: 'SLS Durchbiegung elastisch ≤ L/300',
+      formula: `d<sub>el</sub> = ${d_el.toFixed(1)} mm ≤ ${d_lim_el.toFixed(0)} mm`,
+      Sd: d_el.toFixed(1)+' mm', Rd: d_lim_el.toFixed(0)+' mm',
+      util: d_el / d_lim_el, ok: d_el / d_lim_el <= 1.0,
+      norm: 'EN 1995-1-1 §7.2 + NA' },
+    { component: '',
+      check: `SLS Endverformung (kdef=${mat.kdef}) ≤ L/250`,
+      formula: `d<sub>fin</sub> = ${d_fin.toFixed(1)} mm ≤ ${d_lim_lt.toFixed(0)} mm`,
+      Sd: d_fin.toFixed(1)+' mm', Rd: d_lim_lt.toFixed(0)+' mm',
+      util: d_fin / d_lim_lt, ok: d_fin / d_lim_lt <= 1.0,
+      norm: 'EN 1995-1-1 §7.2 + NA' }
+  ];
+}
+
+// ─── NACHWEISE DECKENBALKEN ───────────────────────────────────────────────────
+function checkFloorBeam(geo, loads, matKey) {
+  if (geo.floors < 2) return [];
+  const mat   = MAT[matKey] || MAT.plywood;
+  const L_eff = geo.span_m * 1000;
+  const ratio = L_eff / SEC_REF.L_ref;
+  const W_eff = SEC_REF.W_eff * ratio;
+  const EI_base = matKey === 'osb3' ? SEC_REF.EI_eff_osb3 : SEC_REF.EI_eff_plywood;
+  const EI_eff  = EI_base * Math.pow(ratio, 1.5);
+  const kr  = SEC_REF.kr;
+  const a   = SEC_REF.a_ref * ratio;
+
+  const DL = matKey === 'osb3' ? loads.DL_floor_osb3 : loads.DL_floor_plywood;
+  const QL = loads.Qfloor;
+  const { PSI } = loads;
+
+  // ULS (Leiteinwirkung Nutzlast Kat.A, kmod = mittelzeitig)
+  const q_ULS  = 1.35 * DL + 1.5 * QL;
+  // SLS
+  const q_char = DL + QL;
+  const q_freq = DL + PSI.live.psi1 * QL;
+  const q_qp   = DL + PSI.live.psi2 * QL;
+
+  // kmod für Nutzlast Kat.A = mittelzeitig (MT)
+  const kmod_mt   = mat.kmod.mt;
+  const kmod_perm = mat.kmod.perm;
+
+  const Msd_uls = q_ULS  * Math.pow(L_eff / 1000, 2) / 8;
+  const Msd_qp  = q_qp   * Math.pow(L_eff / 1000, 2) / 8;
+  const MRd_0   = W_eff  * mat.fb0 / 1e6;
+  const MRd_uls = kmod_mt   * MRd_0 / mat.gammaM;
+  const MRd_perm= kmod_perm * MRd_0 / mat.gammaM;
+
+  const util_bend_uls  = Msd_uls / MRd_uls;
+  const util_bend_perm = Msd_qp  / MRd_perm;
+
+  // Querkraft
+  const Vsd = q_ULS * L_eff / 2000;
+  const Vrd = SEC_REF.Av * (mat.fs / Math.sqrt(3)) * kmod_mt / (mat.gammaM * 1000);
+  const util_shear = Vsd / Vrd;
+
+  // Durchbiegung
+  const d_el = (5 * q_char * Math.pow(L_eff, 4)) / (384 * EI_eff) +
+               (q_char * Math.pow(a, 2)) / (2 * kr) * (L_eff - a);
+  const kfac = q_qp > 0 ? q_qp / q_char : 0;
+  const d_lt  = d_el * kfac * (1 + mat.kdef);
+  const d_fin = d_el + d_lt;
+
+  // KORREKTUR: Deckenbalken → L/300 nach DIN EN 1995-1-1/NA Tabelle NA.5
+  const d_lim_el  = L_eff / 300;  // elastisch: L/300
+  const d_lim_fin = L_eff / 250;  // Endverformung: L/250
+
+  // Schwingungsnachweis (vereinfacht nach EN 1995-1-1 §7.3.3)
+  const m   = (DL + 0.3 * QL) * 1000 / 9.81; // kg/m Masse je Balken
+  const f1  = Math.PI / (2 * Math.pow(L_eff / 1000, 2)) * Math.sqrt(EI_eff / (m * 1e-3)); // Hz geschätzt
+  const vib_ok  = f1 >= 4.5; // Eigenfrequenz ≥ 4.5 Hz empfohlen
+  const util_vib = 4.5 / Math.max(f1, 0.1);
+
+  const matLabel = mat.name.split(' ')[0];
+  return [
+    { component: `Deckenbalken (${matLabel})`,
+      check: `ULS Biegung — Nutzlast Kat.A (kmod=${kmod_mt})`,
+      formula: `M<sub>sd</sub> = ${Msd_uls.toFixed(2)} kNm ≤ M<sub>Rd</sub>`,
+      Sd: Msd_uls.toFixed(2)+' kNm', Rd: MRd_uls.toFixed(2)+' kNm',
+      util: util_bend_uls, ok: util_bend_uls <= 1.0,
+      norm: 'EN 1995-1-1 §6.1.6' },
+    { component: '',
+      check: 'ULS Querkraft',
+      formula: `V<sub>sd</sub> = ${Vsd.toFixed(2)} kN ≤ V<sub>Rd</sub>`,
+      Sd: Vsd.toFixed(2)+' kN', Rd: Vrd.toFixed(2)+' kN',
+      util: util_shear, ok: util_shear <= 1.0,
+      norm: 'EN 1995-1-1 §6.1.7' },
+    { component: '',
+      check: 'SLS Durchbiegung elastisch ≤ L/300 (DIN NA)',
+      formula: `d<sub>el</sub> = ${d_el.toFixed(1)} mm ≤ ${d_lim_el.toFixed(0)} mm`,
+      Sd: d_el.toFixed(1)+' mm', Rd: d_lim_el.toFixed(0)+' mm',
+      util: d_el / d_lim_el, ok: d_el / d_lim_el <= 1.0,
+      norm: 'EN 1995-1-1 §7.2 + NA Tab.NA.5' },
+    { component: '',
+      check: `SLS Endverformung (kdef=${mat.kdef}) ≤ L/250`,
+      formula: `d<sub>fin</sub> = ${d_fin.toFixed(1)} mm ≤ ${d_lim_fin.toFixed(0)} mm`,
+      Sd: d_fin.toFixed(1)+' mm', Rd: d_lim_fin.toFixed(0)+' mm',
+      util: d_fin / d_lim_fin, ok: d_fin / d_lim_fin <= 1.0,
+      norm: 'EN 1995-1-1 §7.2' },
+    { component: '',
+      check: 'Schwingungsnachweis f₁ ≥ 4.5 Hz',
+      formula: `f<sub>1</sub> ≈ ${f1.toFixed(2)} Hz`,
+      Sd: f1.toFixed(2)+' Hz', Rd: '4.50 Hz',
+      util: util_vib, ok: vib_ok,
+      norm: 'EN 1995-1-1 §7.3.3' }
+  ];
+}
+
+// ─── NACHWEISE SCHERWÄNDE ─────────────────────────────────────────────────────
+function checkShearWall(geo, loads) {
+  // Wände immer OSB/3 (WikiHouse-Kassetten)
+  const mat    = MAT.osb3;
+  const H_wall = geo.wall_h;           // mm Wandhöhe je Geschoss
+  const nMod   = geo.length_m / 0.6;   // Anzahl Module in Längsrichtung
+
+  // ── Windlast auf Gebäude (DIN EN 1991-1-4) ───────────────────────────────
+  // Windangriffsfläche (Längswand)
+  const A_face  = (geo.total_wall_h / 1000 + geo.roof_rise / 1000 * 0.5) * geo.length_m;
+  const F_wind  = loads.qp * 1.2 * 0.85 * A_face;  // kN gesamt (Cp=1.2, Korrel.=0.85)
+  const F_ULS   = 1.5 * F_wind;                     // ULS
+  const F_SLS   = F_wind;                            // SLS
+
+  // ── SLS Horizontalverschiebung (WikiHouse Bow-Tie-Modell) ────────────────
+  // Bow-Tie Steifigkeiten aus WikiHouse Engineering Docs:
+  // ks = 3.0 kN/mm (Schub), kt = 1.5 kN/mm (Zug)
+  const ks       = 3.0;   // kN/mm Schubsteifigkeit je Bow-Tie
+  const n_bt     = 14;    // Bow-Ties je Wandtafel und Seite
+  const K_wall   = ks * n_bt;                      // kN/mm Gesamtsteifigkeit je Tafel
+  const F_SLS_wd = F_SLS / nMod;                   // kN je Wandtafel (SLS)
+  const delta    = F_SLS_wd / K_wall;              // mm Verschiebung
+  const d_lim    = H_wall / 300;                   // mm Grenzwert H/300 (EC5)
+  const util_drift = delta / d_lim;
+
+  // ── ULS Schubtragfähigkeit (Bow-Tie) ─────────────────────────────────────
+  const kt       = 1.5;   // kN/mm Zugsteifigkeit
+  const V_Rd     = n_bt * kt * 2.0;                // kN vereinfachte Tragfähigkeit
+  const F_ULS_wd = F_ULS / nMod;
+  const util_shear = F_ULS_wd / V_Rd;
+
+  // ── ULS Wanddrucknachweis + Knicken (EN 1995-1-1 §6.3) ──────────────────
+  const N_Ed   = (loads.DL_roof_osb3 + 0.5 * loads.Qsnow) * geo.span_m * 0.6 * geo.floors; // kN je 600mm Streifen
+  const A_wall = 600 * SEC_REF.t_panel;            // mm² (ein Streifen, t=18mm)
+  const sigma_c = N_Ed * 1000 / A_wall;            // N/mm²
+  // Knicklänge l_c = H_wall (beidseitig gehalten → 0.7×H; konservativ 1.0×H)
+  const lambda  = H_wall / SEC_REF.t_panel;        // Schlankheit
+  const kc      = Math.min(1.0, 1.0 / (lambda / 100 + 1)); // vereinfachter Knickbeiwert
+  const fc_d    = mat.kmod.perm * mat.fc0 / mat.gammaM;     // N/mm²
+  const util_compr = sigma_c / (kc * fc_d);
+
+  // ── Gebäudeklassen-Nachweis ───────────────────────────────────────────────
+  const gkl_ok = !geo.gkl.includes('4–5');
+
+  return [
+    { component: 'Scherwand (OSB/3)',
+      check: 'SLS Horizontalverschiebung ≤ H/300',
+      formula: `δ = ${delta.toFixed(2)} mm ≤ H/300 = ${d_lim.toFixed(1)} mm`,
+      Sd: delta.toFixed(2)+' mm', Rd: d_lim.toFixed(1)+' mm',
+      util: util_drift, ok: util_drift <= 1.0,
+      norm: 'EN 1995-1-1 §7.2 + WikiHouse' },
+    { component: '',
+      check: 'ULS Schubtragfähigkeit (Bow-Tie)',
+      formula: `F<sub>ULS</sub> = ${F_ULS_wd.toFixed(1)} kN ≤ V<sub>Rd</sub>`,
+      Sd: F_ULS_wd.toFixed(1)+' kN', Rd: V_Rd.toFixed(1)+' kN',
+      util: util_shear, ok: util_shear <= 1.0,
+      norm: 'WikiHouse Engineering Docs §4.3' },
+    { component: '',
+      check: 'ULS Drucklast + Knicken (λ=' + lambda.toFixed(0) + ')',
+      formula: `σ<sub>c</sub> = ${sigma_c.toFixed(2)} N/mm² ≤ k<sub>c</sub>·f<sub>c,d</sub>`,
+      Sd: sigma_c.toFixed(2)+' N/mm²', Rd: (kc * fc_d).toFixed(2)+' N/mm²',
+      util: util_compr, ok: util_compr <= 1.0,
+      norm: 'EN 1995-1-1 §6.3.2' },
+    { component: 'Gebäudeklasse',
+      check: 'MBO §2 Abs. 3 — ' + geo.gkl,
+      formula: geo.gkl_note,
+      Sd: geo.gkl, Rd: 'GKL ≤ 3',
+      util: gkl_ok ? 0.5 : 1.5, ok: gkl_ok,
+      norm: 'MBO 2016 §2 + §26–27' }
+  ];
+}
+
+  return [
+    { component: 'Scherwand', check: 'SLS Lateralverschiebung (Windlast)',
+      formula: `δ = ${delta_SLS.toFixed(2)} mm ≤ H/300 = ${delta_lim_SLS.toFixed(1)} mm`,
+      Sd: delta_SLS.toFixed(2)+' mm', Rd: delta_lim_SLS.toFixed(1)+' mm',
+      util: drift_util_SLS, ok: drift_util_SLS <= 1.0 },
+    { component: '', check: 'ULS Scherkraft (Bow-Tie Nachweis)',
+      formula: `F<sub>ULS</sub> = ${F_ULS.toFixed(1)} kN ≤ V<sub>Rd</sub>`,
+      Sd: F_ULS.toFixed(1)+' kN', Rd: V_Rd.toFixed(1)+' kN',
+      util: shear_wall_util, ok: shear_wall_util <= 1.0 },
+    { component: '', check: 'ULS Wanddrucklast (OSB3)',
+      formula: `σ<sub>c</sub> = ${sigma_c.toFixed(2)} MPa ≤ f<sub>c,d</sub>`,
+      Sd: sigma_c.toFixed(2)+' MPa', Rd: fc0_design.toFixed(2)+' MPa',
+      util: compr_util, ok: compr_util <= 1.0 },
+  ];
+}
+
+// ─── COLOR HELPERS ────────────────────────────────────────────────────────────
+function utilizationColor(ratio) {
+  const r = Math.min(Math.max(ratio, 0), 1.2);
+  if (r < 0.5) {
+    const t = r / 0.5;
+    return lerpColor([34,197,94], [250,204,21], t);
+  } else if (r < 0.8) {
+    const t = (r - 0.5) / 0.3;
+    return lerpColor([250,204,21], [249,115,22], t);
+  } else {
+    const t = Math.min((r - 0.8) / 0.2, 1);
+    return lerpColor([249,115,22], [239,68,68], t);
+  }
+}
+function lerpColor(a, b, t) {
+  return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+}
+function statusClass(util) {
+  return util > 1.0 ? 'fail' : util > 0.80 ? 'warn' : 'ok';
+}
+function statusLabel(util) {
+  return util > 1.0 ? '❌ NICHT OK' : util > 0.80 ? '⚠️ GRENZWERTIG' : '✅ OK';
+}
+function statusPill(util) {
+  const cls = statusClass(util);
+  const lbl = util > 1.0 ? '❌ Nicht OK' : util > 0.80 ? '⚠️ Grenzwertig' : '✅ OK';
+  return `<span class="status-pill ${cls}">${lbl}</span>`;
+}
+
+// ─── MAIN CALCULATION ─────────────────────────────────────────────────────────
+let CURRENT = {};
+
+function runCalc() {
+  const land    = document.getElementById('inLand').value;
+  const plz     = document.getElementById('inPLZ').value;
+  const alt     = parseFloat(document.getElementById('inAlt').value) || 0;
+  const rough   = parseInt(document.getElementById('inRough').value);
+  const system  = document.getElementById('inSystem').value;
+  const span    = document.getElementById('inSpan').value;
+  const floors  = document.getElementById('inFloors').value;
+  const length_mod = parseInt(document.getElementById('inLength').value) || 6;
+  const roof    = document.getElementById('inRoof').value;
+  const orient  = parseFloat(document.getElementById('inOrient').value) || 0;
+  const matKey  = document.getElementById('inMat').value;
+
+  // Materialinfo anzeigen
+  const mat = MAT[matKey];
+  const mi = document.getElementById('matInfo');
+  if (mi && mat) {
+    mi.innerHTML = `<b>${mat.name}</b> · ${mat.norm}<br>` +
+      `E₀=${mat.E0} N/mm² · fb,0=${mat.fb0} MPa · kdef=${mat.kdef} (NKL1) · γM=${mat.gammaM}`;
+  }
+
+  const geo   = getBuildingGeo(system, span, floors, length_mod);
+  if (roof === 'mono') geo.roof_angle = 10;
+  const loads = calcLoads(land, plz, alt, rough, geo);
+  const rows_roof  = checkRoofBeam(geo, loads, matKey);
+  const rows_floor = checkFloorBeam(geo, loads, matKey);
+  const rows_wall  = checkShearWall(geo, loads);
+  const allRows    = [...rows_roof, ...rows_floor, ...rows_wall];
+
+  CURRENT = { geo, loads, allRows, rows_roof, rows_floor, rows_wall, orient, matKey };
+
+  updateLoadCards(loads);
+  updateSummaryCards(rows_roof, rows_floor, rows_wall);
+  updateNachweisTable(allRows);
+  drawElevation(geo, loads, rows_roof, rows_wall, orient);
+  drawSection(geo, loads, rows_roof, rows_floor);
+  drawLongit(geo, loads, rows_wall);
+  drawFloorPlan(geo, loads, rows_floor);
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('de-DE');
+  document.getElementById('printSubtitle').textContent =
+    `${document.getElementById('inOrt').value || plz} · Skylark ${system} · ${geo.span_m}m × ${geo.length_m}m · ${floors} Geschoss · ${mat.name}`;
+}
+
+function onInputChange() { runCalc(); }
+
+function updateLoadCards(loads) {
+  document.getElementById('lv_snow').textContent = loads.s_roof.toFixed(2);
+  document.getElementById('lv_wind').textContent = loads.qp.toFixed(2);
+  const matKey = document.getElementById('inMat').value;
+  const dl = matKey === 'osb3' ? loads.DL_roof_osb3 : loads.DL_roof_plywood;
+  document.getElementById('lv_dead').textContent = dl.toFixed(2);
+  document.getElementById('lb_snowzone').textContent = `Zone ${loads.zone.snow_zone} · sk=${loads.sk.toFixed(2)} kN/m²`;
+  document.getElementById('lb_windzone').textContent = `Zone ${loads.zone.wind_zone} · vb0=${loads.zone.vb0} m/s`;
+}
+
+function updateSummaryCards(rr, rf, rw) {
+  function maxUtil(rows) { return rows.length ? Math.max(...rows.map(r=>r.util)) : 0; }
+  const u_dach = maxUtil(rr), u_deck = maxUtil(rf), u_wall = maxUtil(rw);
+  setSCard('sc_dach', 'Dach', u_dach);
+  setSCard('sc_deck', 'Decke', u_deck > 0 ? u_deck : null);
+  setSCard('sc_wall', 'Wand', u_wall);
+}
+function setSCard(id, label, util) {
+  const el = document.getElementById(id);
+  if (util === null) {
+    el.className = 'scard'; el.innerHTML = `<div class="scard-label">${label}</div><div class="scard-val" style="color:var(--muted)">n.a.</div><div class="scard-sub">kein OG</div>`;
+    return;
+  }
+  const cls = statusClass(util);
+  const pct = (util * 100).toFixed(0);
+  el.className = `scard ${cls}`;
+  el.innerHTML = `<div class="scard-label">${label}</div><div class="scard-val ${cls}">${pct}%</div><div class="scard-sub">${statusLabel(util)}</div>`;
+}
+
+function updateNachweisTable(rows) {
+  const tbody = document.getElementById('nachweisBody');
+  tbody.innerHTML = '';
+  rows.forEach((r, i) => {
+    const util = Math.min(r.util, 1.5);
+    const barColor = utilizationColor(r.util);
+    const pct = (r.util * 100).toFixed(1);
+    const valClass = statusClass(r.util);
+    const tr = document.createElement('tr');
+    tr.className = 'result-row';
+    tr.innerHTML = `
+      <td class="component">${r.component || '<span style="color:var(--border)">│</span>'}</td>
+      <td>${r.check}</td>
+      <td class="formula">${r.formula}</td>
+      <td class="val-${valClass}">${r.Sd}</td>
+      <td class="val-${valClass}">${r.Rd}</td>
+      <td>
+        <div style="min-width:100px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+            <span style="font-size:0.65rem;color:var(--muted)">${pct}%</span>
+            ${statusPill(r.util)}
+          </div>
+          <div class="util-bar"><div class="util-fill" style="width:${Math.min(util/1.5*100,100)}%;background:${barColor}"></div></div>
+        </div>
+      </td>
+      <td style="font-size:0.6rem;color:var(--muted);font-family:var(--mono)">${r.norm||'—'}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── SVG DRAWINGS ─────────────────────────────────────────────────────────────
+function svgEl(tag, attrs, inner) {
+  let s = `<${tag}`;
+  for (const [k,v] of Object.entries(attrs)) s += ` ${k}="${v}"`;
+  s += `>${inner||''}</${tag}>`;
+  return s;
+}
+
+function drawElevation(geo, loads, rr, rw, orient) {
+  const svg = document.getElementById('svgElevation');
+  const W=700, H=380, PAD=60;
+  const bW = W - PAD*2;
+  const spanPx = bW * 0.6;
+  const cx = W/2;
+  const wallHpx = Math.min(130 * geo.floors, 220);
+  const roofHpx = spanPx/2 * Math.tan(geo.roof_angle * Math.PI/180) * 0.7;
+  const ground = H - 50;
+  const wallTop = ground - wallHpx;
+  const ridgeY = wallTop - roofHpx;
+  const wallL = cx - spanPx/2;
+  const wallR = cx + spanPx/2;
+
+  const u_roof = rr.length ? Math.max(...rr.map(r=>r.util)) : 0;
+  const u_wall = rw.length ? Math.max(...rw.map(r=>r.util)) : 0;
+  const roofCol = utilizationColor(u_roof);
+  const wallCol = utilizationColor(u_wall);
+  const wallAlpha = Math.min(0.15 + u_wall * 0.4, 0.7);
+  const roofAlpha = Math.min(0.15 + u_roof * 0.4, 0.7);
+
+  // Wind direction from orientation
+  const windAngle = (orient + 270) % 360; // simplified: wind from west by default
+  const windFromLeft = windAngle < 180;
+
+  let s = '';
+  // Grid background
+  for (let x=0; x<W; x+=40) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#0d2040" stroke-width="0.5"/>`;
+  for (let y=0; y<H; y+=40) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#0d2040" stroke-width="0.5"/>`;
+
+  // Ground
+  s += `<line x1="${PAD}" y1="${ground}" x2="${W-PAD}" y2="${ground}" stroke="#334155" stroke-width="2"/>`;
+  for (let i=0; i<8; i++) s += `<line x1="${PAD+i*80}" y1="${ground}" x2="${PAD+i*80+20}" y2="${ground+12}" stroke="#334155" stroke-width="1"/>`;
+
+  // Foundation block
+  s += `<rect x="${wallL-8}" y="${ground}" width="${spanPx+16}" height="14" fill="#1e2d3d" stroke="#334155" stroke-width="1"/>`;
+
+  // Floor levels (if multi-story)
+  for (let f=1; f < geo.floors; f++) {
+    const fy = ground - (wallHpx / geo.floors) * f;
+    s += `<line x1="${wallL}" y1="${fy}" x2="${wallR}" y2="${fy}" stroke="#334155" stroke-width="1" stroke-dasharray="4,4"/>`;
+  }
+
+  // Walls with heatmap overlay
+  // Front wall face
+  s += `<rect x="${wallL}" y="${wallTop}" width="${spanPx}" height="${wallHpx}" fill="#0d1f33" stroke="#1e4a7a" stroke-width="1.5"/>`;
+  s += `<rect x="${wallL}" y="${wallTop}" width="${spanPx}" height="${wallHpx}" fill="${wallCol}" opacity="${wallAlpha}"/>`;
+
+  // Module grid on wall
+  const modW = spanPx / Math.round(geo.span_m / 0.6);
+  const modH = wallHpx / geo.floors;
+  for (let i=1; i < Math.round(geo.span_m/0.6); i++)
+    s += `<line x1="${wallL+i*modW}" y1="${wallTop}" x2="${wallL+i*modW}" y2="${ground}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+  for (let f=0; f<geo.floors; f++)
+    s += `<line x1="${wallL}" y1="${wallTop+f*modH}" x2="${wallR}" y2="${wallTop+f*modH}" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+
+  // Roof faces (left + right)
+  s += `<polygon points="${wallL},${wallTop} ${cx},${ridgeY} ${wallR},${wallTop}" fill="#0a1929" stroke="#1e4a7a" stroke-width="1.5"/>`;
+  s += `<polygon points="${wallL},${wallTop} ${cx},${ridgeY} ${wallR},${wallTop}" fill="${roofCol}" opacity="${roofAlpha}"/>`;
+  // Ridge line
+  s += `<circle cx="${cx}" cy="${ridgeY}" r="4" fill="${roofCol}" opacity="0.9"/>`;
+
+  // Wall outline (crisp)
+  s += `<rect x="${wallL}" y="${wallTop}" width="${spanPx}" height="${wallHpx}" fill="none" stroke="${wallCol}" stroke-width="2"/>`;
+  s += `<polygon points="${wallL},${wallTop} ${cx},${ridgeY} ${wallR},${wallTop}" fill="none" stroke="${roofCol}" stroke-width="2"/>`;
+
+  // Utilization labels on faces
+  const u_roof_pct = (u_roof*100).toFixed(0);
+  const u_wall_pct = (u_wall*100).toFixed(0);
+  s += `<text x="${cx}" y="${(ridgeY + wallTop)/2 + 5}" text-anchor="middle" fill="${roofCol}" font-size="11" font-weight="600">${u_roof_pct}%</text>`;
+  s += `<text x="${cx}" y="${(wallTop + ground)/2 + 5}" text-anchor="middle" fill="${wallCol}" font-size="11" font-weight="600">${u_wall_pct}%</text>`;
+
+  // Snow arrows (animated)
+  const snowCount = 5;
+  for (let i=0; i<snowCount; i++) {
+    const sx = wallL + spanPx * (0.15 + i*0.18);
+    const sy = ridgeY - 35;
+    s += `<g class="svg-snow-arrow" style="animation-delay:${i*0.3}s">
+      <line x1="${sx}" y1="${sy}" x2="${sx}" y2="${sy+18}" stroke="#93c5fd" stroke-width="1.5"/>
+      <polygon points="${sx},${sy+20} ${sx-4},${sy+12} ${sx+4},${sy+12}" fill="#93c5fd"/>
+      </g>`;
+  }
+  // Snow label
+  s += `<text x="${cx}" y="${ridgeY-45}" text-anchor="middle" fill="#93c5fd" font-size="9">s = ${loads.s_roof.toFixed(2)} kN/m²</text>`;
+
+  // Wind arrows
+  const windX = windFromLeft ? wallL - 40 : wallR + 40;
+  const arrowDir = windFromLeft ? 1 : -1;
+  for (let i=0; i<3; i++) {
+    const wy = wallTop + 30 + i * 50;
+    const wx1 = windFromLeft ? wallL - 40 : wallR + 40;
+    const wx2 = windFromLeft ? wallL - 5 : wallR + 5;
+    s += `<g class="svg-wind-arrow" style="animation-delay:${i*0.6}s">
+      <line x1="${wx1}" y1="${wy}" x2="${wx2}" y2="${wy}" stroke="#818cf8" stroke-width="1.5"/>
+      <polygon points="${wx2+arrowDir*5},${wy} ${wx2-arrowDir*8},${wy-5} ${wx2-arrowDir*8},${wy+5}" fill="#818cf8"/>
+      </g>`;
+  }
+  s += `<text x="${windFromLeft ? wallL-42 : wallR+42}" y="${wallTop+15}" text-anchor="${windFromLeft?'end':'start'}" fill="#818cf8" font-size="9">qp=${loads.qp.toFixed(2)} kN/m²</text>`;
+
+  // Dimension lines
+  // Span
+  s += `<line x1="${wallL}" y1="${ground+30}" x2="${wallR}" y2="${ground+30}" stroke="#334155" stroke-width="1"/>`;
+  s += `<line x1="${wallL}" y1="${ground+25}" x2="${wallL}" y2="${ground+35}" stroke="#334155"/>`;
+  s += `<line x1="${wallR}" y1="${ground+25}" x2="${wallR}" y2="${ground+35}" stroke="#334155"/>`;
+  s += `<text x="${cx}" y="${ground+44}" text-anchor="middle" fill="${'#64748b'}" font-size="9">${geo.span_m.toFixed(1)} m</text>`;
+
+  // Height
+  const hx = wallL - 30;
+  s += `<line x1="${hx}" y1="${wallTop}" x2="${hx}" y2="${ground}" stroke="#334155" stroke-width="1"/>`;
+  s += `<text x="${hx-4}" y="${(wallTop+ground)/2}" text-anchor="end" fill="#64748b" font-size="9">${(geo.total_wall_h/1000).toFixed(1)} m</text>`;
+
+  // Title
+  s += `<text x="16" y="22" fill="#00d4ff" font-size="11" font-weight="600" font-family="'IBM Plex Mono',monospace">ANSICHT HEATMAP</text>`;
+  s += `<text x="16" y="36" fill="#64748b" font-size="9" font-family="'IBM Plex Mono',monospace">Auslastung nach EN 1995-1-1</text>`;
+
+  svg.innerHTML = s;
+}
+
+function drawSection(geo, loads, rr, rf) {
+  const svg = document.getElementById('svgSection');
+  const W=700, H=420, PAD=80;
+  const spanPx = W - PAD*2 - 40;
+  const cx = W/2;
+  const wallHpx = Math.min(100 * geo.floors, 180);
+  const roofHpx = spanPx/2 * Math.tan(geo.roof_angle * Math.PI/180) * 0.6;
+  const ground = H - 60;
+  const wallTop = ground - wallHpx;
+  const ridgeY = wallTop - roofHpx;
+  const wallL = cx - spanPx/2;
+  const wallR = cx + spanPx/2;
+
+  const u_roof = rr.length ? Math.max(...rr.filter(r=>r.check.includes('Biegung')).map(r=>r.util)) : 0;
+  const u_floor = rf.length ? Math.max(...rf.filter(r=>r.check.includes('Biegung')).map(r=>r.util)) : 0;
+  const bmdColorRoof = utilizationColor(u_roof);
+  const bmdColorFloor = utilizationColor(u_floor);
+
+  // Compute demands for labels
+  const roofRow = rr.find(r=>r.check.includes('ULS Biegung (kurzzeitig)'));
+  const floorRow = rf.find(r=>r.check.includes('ULS Biegung'));
+  const defl_row = rr.find(r=>r.check.includes('kurzzeitig') && r.check.includes('SLS'));
+
+  let s = '';
+  // Grid
+  for (let x=0; x<W; x+=40) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#0d2040" stroke-width="0.5"/>`;
+  for (let y=0; y<H; y+=40) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#0d2040" stroke-width="0.5"/>`;
+
+  // Ground hatch
+  s += `<rect x="${wallL-10}" y="${ground}" width="${spanPx+20}" height="15" fill="#0d1f33"/>`;
+  s += `<line x1="${wallL-10}" y1="${ground}" x2="${wallR+10}" y2="${ground}" stroke="#334155" stroke-width="2"/>`;
+  for (let i=0; i<10; i++) s += `<line x1="${wallL+i*60}" y1="${ground}" x2="${wallL+i*60-15}" y2="${ground+12}" stroke="#334155" stroke-width="1"/>`;
+
+  // Walls (cross-section view - show wall thickness)
+  const wt = 8; // wall thickness in px
+  s += `<rect x="${wallL-wt}" y="${wallTop}" width="${wt}" height="${wallHpx}" fill="#1a3a5c" stroke="#1e4a7a" stroke-width="1"/>`;
+  s += `<rect x="${wallR}" y="${wallTop}" width="${wt}" height="${wallHpx}" fill="#1a3a5c" stroke="#1e4a7a" stroke-width="1"/>`;
+  s += `<line x1="${wallL}" y1="${wallTop}" x2="${wallL}" y2="${ground}" stroke="#2a5a8c" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+  s += `<line x1="${wallR}" y1="${wallTop}" x2="${wallR}" y2="${ground}" stroke="#2a5a8c" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+
+  // Floor beams (if multi-story)
+  for (let f=1; f<geo.floors; f++) {
+    const fy = ground - (wallHpx/geo.floors)*f;
+    s += `<rect x="${wallL}" y="${fy-4}" width="${spanPx}" height="8" fill="#1a3a5c" stroke="#1e4a7a" stroke-width="1"/>`;
+    // Floor BMD
+    if (rf.length) {
+      const bmdH = 25 * u_floor;
+      s += `<path d="M${wallL},${fy+10} Q${cx},${fy+10+bmdH} ${wallR},${fy+10}" fill="${bmdColorFloor}" opacity="0.35" class="svg-bmd"/>`;
+      s += `<path d="M${wallL},${fy+10} Q${cx},${fy+10+bmdH} ${wallR},${fy+10}" fill="none" stroke="${bmdColorFloor}" stroke-width="1.5" class="svg-bmd"/>`;
+      s += `<text x="${cx}" y="${fy+10+bmdH+11}" text-anchor="middle" fill="${bmdColorFloor}" font-size="8">M<tspan dy="2" font-size="6">sd</tspan><tspan dy="-2"> = ${floorRow?floorRow.Sd:'—'}</tspan></text>`;
+    }
+  }
+
+  // Roof beams
+  const alpha_rad = geo.roof_angle * Math.PI / 180;
+  // Left rafter
+  s += `<line x1="${wallL}" y1="${wallTop}" x2="${cx}" y2="${ridgeY}" stroke="#00d4ff" stroke-width="3"/>`;
+  s += `<line x1="${wallR}" y1="${wallTop}" x2="${cx}" y2="${ridgeY}" stroke="#00d4ff" stroke-width="3"/>`;
+  // Tie beam
+  s += `<line x1="${wallL}" y1="${wallTop}" x2="${wallR}" y2="${wallTop}" stroke="#00d4ff" stroke-width="2" stroke-dasharray="6,3"/>`;
+
+  // Roof BMD (parabola along rafter - simplified as triangle showing max moment)
+  const bmdH_roof = 30 * u_roof;
+  const rMidX = (wallL + cx) / 2;
+  const rMidY = (wallTop + ridgeY) / 2;
+  const perpX = -Math.sin(alpha_rad) * bmdH_roof;
+  const perpY = Math.cos(alpha_rad) * bmdH_roof;
+  s += `<path d="M${wallL},${wallTop} Q${rMidX+perpX},${rMidY+perpY} ${cx},${ridgeY}" fill="${bmdColorRoof}" opacity="0.3" class="svg-bmd"/>`;
+  s += `<path d="M${wallL},${wallTop} Q${rMidX+perpX},${rMidY+perpY} ${cx},${ridgeY}" fill="none" stroke="${bmdColorRoof}" stroke-width="1.5" class="svg-bmd"/>`;
+
+  // Roofright
+  s += `<path d="M${wallR},${wallTop} Q${(wallR+cx)/2-perpX},${(wallTop+ridgeY)/2+perpY} ${cx},${ridgeY}" fill="${bmdColorRoof}" opacity="0.3"/>`;
+  s += `<path d="M${wallR},${wallTop} Q${(wallR+cx)/2-perpX},${(wallTop+ridgeY)/2+perpY} ${cx},${ridgeY}" fill="none" stroke="${bmdColorRoof}" stroke-width="1.5"/>`;
+  
+  // BMD label
+  if (roofRow) {
+    s += `<text x="${rMidX+perpX-20}" y="${rMidY+perpY}" fill="${bmdColorRoof}" font-size="8">M<tspan dy="2" font-size="6">sd</tspan><tspan dy="-2">=</tspan></text>`;
+    s += `<text x="${rMidX+perpX-20}" y="${rMidY+perpY+11}" fill="${bmdColorRoof}" font-size="8">${roofRow.Sd}</text>`;
+  }
+
+  // Snow load arrows on roof
+  for (let i=0; i<4; i++) {
+    const t = 0.15 + i*0.23;
+    const ax = wallL + (cx-wallL)*t;
+    const ay = wallTop + (ridgeY-wallTop)*t;
+    const perp_n_x = -Math.sin(alpha_rad) * 20;
+    const perp_n_y = Math.cos(alpha_rad) * 20;
+    s += `<g class="svg-snow-arrow" style="animation-delay:${i*0.4}s">
+      <line x1="${ax+perp_n_x}" y1="${ay-perp_n_y}" x2="${ax}" y2="${ay}" stroke="#93c5fd" stroke-width="1"/>
+      <polygon points="${ax},${ay} ${ax+perp_n_x*0.4+4},${ay-perp_n_y*0.4} ${ax+perp_n_x*0.4-4},${ay-perp_n_y*0.4}" fill="#93c5fd"/>
+      </g>`;
+  }
+
+  // Support reactions
+  const R = ((loads.DL_roof + loads.Qsnow * 0.7) * geo.span_m / 2);
+  s += `<polygon points="${wallL},${ground} ${wallL-8},${ground+16} ${wallL+8},${ground+16}" fill="none" stroke="#22c55e" stroke-width="2"/>`;
+  s += `<polygon points="${wallR},${ground} ${wallR-8},${ground+16} ${wallR+8},${ground+16}" fill="none" stroke="#22c55e" stroke-width="2"/>`;
+  s += `<text x="${wallL}" y="${ground+28}" text-anchor="middle" fill="#22c55e" font-size="8">${R.toFixed(1)} kN</text>`;
+  s += `<text x="${wallR}" y="${ground+28}" text-anchor="middle" fill="#22c55e" font-size="8">${R.toFixed(1)} kN</text>`;
+
+  // Dimension lines
+  // Span
+  s += `<line x1="${wallL}" y1="${H-20}" x2="${wallR}" y2="${H-20}" stroke="#334155" stroke-width="1"/>`;
+  s += `<line x1="${wallL}" y1="${H-25}" x2="${wallL}" y2="${H-15}" stroke="#334155"/>`;
+  s += `<line x1="${wallR}" y1="${H-25}" x2="${wallR}" y2="${H-15}" stroke="#334155"/>`;
+  s += `<text x="${cx}" y="${H-8}" text-anchor="middle" fill="#64748b" font-size="9">l = ${geo.span_m.toFixed(1)} m</text>`;
+  // Height
+  s += `<line x1="${wallL-40}" y1="${wallTop}" x2="${wallL-40}" y2="${ground}" stroke="#334155" stroke-width="1"/>`;
+  s += `<text x="${wallL-45}" y="${(wallTop+ground)/2}" text-anchor="end" fill="#64748b" font-size="9" transform="rotate(-90,${wallL-45},${(wallTop+ground)/2})">${(geo.total_wall_h/1000).toFixed(1)} m</text>`;
+  // Ridge height
+  s += `<line x1="${cx+5}" y1="${ridgeY}" x2="${cx+5}" y2="${wallTop}" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"/>`;
+  s += `<text x="${cx+10}" y="${(ridgeY+wallTop)/2}" fill="#64748b" font-size="8">${(geo.roof_rise/1000).toFixed(1)} m</text>`;
+
+  // Legend
+  s += `<text x="16" y="22" fill="#00d4ff" font-size="11" font-weight="600" font-family="'IBM Plex Mono',monospace">QUERSCHNITT — BIEGEMOMENTLINIE</text>`;
+  s += `<text x="16" y="36" fill="#64748b" font-size="9" font-family="'IBM Plex Mono',monospace">Maßstab schematisch · Schnittgrößen nach EN 1991/EC5</text>`;
+  s += `<rect x="16" y="46" width="10" height="6" fill="${bmdColorRoof}" opacity="0.5"/>`;
+  s += `<text x="30" y="52" fill="#64748b" font-size="8">Msd Dach (${(u_roof*100).toFixed(0)}%)</text>`;
+  if (rf.length) {
+    s += `<rect x="120" y="46" width="10" height="6" fill="${bmdColorFloor}" opacity="0.5"/>`;
+    s += `<text x="134" y="52" fill="#64748b" font-size="8">Msd Decke (${(u_floor*100).toFixed(0)}%)</text>`;
+  }
+
+  svg.innerHTML = s;
+}
+
+function drawLongit(geo, loads, rw) {
+  const svg = document.getElementById('svgLongit');
+  const W=700, H=380, PAD=60;
+  const lenPx = W - PAD*2 - 40;
+  const wallHpx = Math.min(110 * geo.floors, 200);
+  const roofHpx = 50;
+  const ground = H - 50;
+  const wallTop = ground - wallHpx;
+  const lx = PAD + 40;
+  const rx = lx + lenPx;
+
+  const u_wall = rw.length ? Math.max(...rw.map(r=>r.util)) : 0;
+  const wallCol = utilizationColor(u_wall);
+
+  let s = '';
+  for (let x=0; x<W; x+=40) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#0d2040" stroke-width="0.5"/>`;
+  for (let y=0; y<H; y+=40) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#0d2040" stroke-width="0.5"/>`;
+
+  // Ground
+  s += `<line x1="${lx-10}" y1="${ground}" x2="${rx+10}" y2="${ground}" stroke="#334155" stroke-width="2"/>`;
+
+  // Longitudinal wall with module grid
+  s += `<rect x="${lx}" y="${wallTop}" width="${lenPx}" height="${wallHpx}" fill="#0d1f33" stroke="#1e4a7a" stroke-width="1.5"/>`;
+  s += `<rect x="${lx}" y="${wallTop}" width="${lenPx}" height="${wallHpx}" fill="${wallCol}" opacity="${0.1 + u_wall * 0.4}"/>`;
+
+  const modPx = lenPx / geo.length * 0.6 * 1000 / 600;
+  const nMods = Math.round(geo.length_m / 0.6);
+  const modPxReal = lenPx / nMods;
+  for (let i=0; i<=nMods; i++) {
+    const mx = lx + i * modPxReal;
+    s += `<line x1="${mx}" y1="${wallTop}" x2="${mx}" y2="${ground}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+  }
+  for (let f=0; f<geo.floors; f++) {
+    const fy = ground - (wallHpx/geo.floors)*(f+1) + wallHpx/geo.floors;
+    s += `<line x1="${lx}" y1="${fy}" x2="${rx}" y2="${fy}" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="3,3"/>`;
+  }
+
+  // Roof ridge line
+  s += `<line x1="${lx}" y1="${wallTop-roofHpx}" x2="${rx}" y2="${wallTop-roofHpx}" stroke="#00d4ff" stroke-width="2"/>`;
+  s += `<line x1="${lx}" y1="${wallTop-roofHpx}" x2="${lx}" y2="${wallTop}" stroke="#00d4ff" stroke-width="1.5"/>`;
+  s += `<line x1="${rx}" y1="${wallTop-roofHpx}" x2="${rx}" y2="${wallTop}" stroke="#00d4ff" stroke-width="1.5"/>`;
+
+  // Wind shear force diagram
+  const F_wind = loads.qp * 1.2 * (geo.total_wall_h/1000 + 0.5) * geo.span_m; // total kN
+  const vShear = F_wind / geo.floors;
+  const shearH = Math.min(vShear * 3, 50);
+  s += `<path d="M${lx},${wallTop-roofHpx-5} L${lx},${wallTop-roofHpx-5-shearH} L${rx},${wallTop-roofHpx-5-shearH} L${rx},${wallTop-roofHpx-5}" fill="rgba(129,140,248,0.15)" stroke="#818cf8" stroke-width="1.5"/>`;
+  s += `<text x="${(lx+rx)/2}" y="${wallTop-roofHpx-10-shearH/2}" text-anchor="middle" fill="#818cf8" font-size="9">V<tspan dy="2" font-size="6">wind</tspan><tspan dy="-2"> = ${F_wind.toFixed(1)} kN</tspan></text>`;
+
+  // Bow tie positions
+  for (let i=0; i<=nMods; i++) {
+    const bx = lx + i * modPxReal;
+    for (let f=0; f<geo.floors; f++) {
+      const by = ground - (wallHpx/geo.floors)*(f+0.5);
+      s += `<circle cx="${bx}" cy="${by}" r="3" fill="#00d4ff" opacity="0.6"/>`;
+    }
+  }
+
+  // Dimension
+  s += `<line x1="${lx}" y1="${H-20}" x2="${rx}" y2="${H-20}" stroke="#334155" stroke-width="1"/>`;
+  s += `<text x="${(lx+rx)/2}" y="${H-8}" text-anchor="middle" fill="#64748b" font-size="9">l = ${geo.length_m.toFixed(1)} m · ${nMods} Module @ 600 mm</text>`;
+  s += `<text x="16" y="22" fill="#00d4ff" font-size="11" font-weight="600" font-family="'IBM Plex Mono',monospace">LÄNGSSCHNITT — WINDLASTBILD</text>`;
+  s += `<text x="16" y="36" fill="#64748b" font-size="9" font-family="'IBM Plex Mono',monospace">● Bow-Tie Positionen · Scherkraftdiagramm</text>`;
+
+  // Utilization label
+  s += `<text x="${(lx+rx)/2}" y="${(wallTop+ground)/2+5}" text-anchor="middle" fill="${wallCol}" font-size="12" font-weight="600">${(u_wall*100).toFixed(0)}% Auslastung</text>`;
+
+  svg.innerHTML = s;
+}
+
+function drawFloorPlan(geo, loads, rf) {
+  const svg = document.getElementById('svgFloor');
+  const W=700, H=380, PAD=70;
+  const lenPx = W - PAD*2;
+  const spanPx = Math.min(H - PAD*2, lenPx * geo.span_m / geo.length_m);
+  const cx = W/2, cy = H/2;
+  const px = cx - lenPx/2, py = cy - spanPx/2;
+  const u_floor = rf.length ? Math.max(...rf.map(r=>r.util)) : 0;
+  const floorCol = utilizationColor(u_floor);
+
+  let s = '';
+  for (let x=0; x<W; x+=40) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#0d2040" stroke-width="0.5"/>`;
+  for (let y=0; y<H; y+=40) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#0d2040" stroke-width="0.5"/>`;
+
+  // Floor slab
+  s += `<rect x="${px}" y="${py}" width="${lenPx}" height="${spanPx}" fill="#0d1f33" stroke="#1e4a7a" stroke-width="2"/>`;
+
+  // Floor beams (transverse)
+  const nMods_l = Math.round(geo.length_m / 0.6);
+  const nMods_s = Math.round(geo.span_m / 0.6);
+  const modPx_l = lenPx / nMods_l;
+  const modPx_s = spanPx / nMods_s;
+
+  // Beam positions (every 600mm in span direction)
+  for (let i=0; i<=nMods_s; i++) {
+    const by = py + i * modPx_s;
+    const util_frac = 0.5 + 0.5 * Math.sin(i * Math.PI / nMods_s); // parabolic distribution
+    const col = utilizationColor(u_floor * util_frac);
+    s += `<line x1="${px}" y1="${by}" x2="${px+lenPx}" y2="${by}" stroke="${col}" stroke-width="${by === py || by === py+spanPx ? 2 : 1.5}" opacity="${i===0||i===nMods_s ? 1 : 0.6}"/>`;
+  }
+
+  // Grid
+  for (let i=0; i<=nMods_l; i++) {
+    s += `<line x1="${px+i*modPx_l}" y1="${py}" x2="${px+i*modPx_l}" y2="${py+spanPx}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>`;
+  }
+
+  // Load distribution overlay (heatmap)
+  const grad = `<defs><radialGradient id="floorGrad" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="${floorCol}" stop-opacity="0.4"/>
+    <stop offset="100%" stop-color="${floorCol}" stop-opacity="0.05"/>
+  </radialGradient></defs>`;
+  s = grad + s;
+  s += `<rect x="${px}" y="${py}" width="${lenPx}" height="${spanPx}" fill="url(#floorGrad)"/>`;
+
+  // Max moment position (midspan)
+  s += `<line x1="${px}" y1="${cy}" x2="${px+lenPx}" y2="${cy}" stroke="${floorCol}" stroke-width="2" stroke-dasharray="6,3" opacity="0.8"/>`;
+  s += `<text x="${cx}" y="${cy-6}" text-anchor="middle" fill="${floorCol}" font-size="9">Maximalmoment Feldmitte</text>`;
+
+  if (rf.length) {
+    const mr = rf.find(r=>r.check.includes('ULS Biegung'));
+    if (mr) s += `<text x="${cx}" y="${cy+14}" text-anchor="middle" fill="${floorCol}" font-size="10" font-weight="600">${mr.Sd} / ${mr.Rd}</text>`;
+  }
+
+  // Dimensions
+  s += `<line x1="${px}" y1="${py+spanPx+20}" x2="${px+lenPx}" y2="${py+spanPx+20}" stroke="#334155" stroke-width="1"/>`;
+  s += `<text x="${cx}" y="${py+spanPx+34}" text-anchor="middle" fill="#64748b" font-size="9">${geo.length_m.toFixed(1)} m</text>`;
+  s += `<line x1="${px-25}" y1="${py}" x2="${px-25}" y2="${py+spanPx}" stroke="#334155" stroke-width="1"/>`;
+  s += `<text x="${px-30}" y="${cy}" text-anchor="end" fill="#64748b" font-size="9" transform="rotate(-90,${px-30},${cy})">${geo.span_m.toFixed(1)} m</text>`;
+
+  s += `<text x="16" y="22" fill="#00d4ff" font-size="11" font-weight="600" font-family="'IBM Plex Mono',monospace">GRUNDRISS — DECKENLASTBILD</text>`;
+  if (!rf.length) s += `<text x="${cx}" y="${cy}" text-anchor="middle" fill="#64748b" font-size="11">Eingeschossig — keine Deckenberechnung erforderlich</text>`;
+  svg.innerHTML = s;
+}
+
+// ─── UI HELPERS ───────────────────────────────────────────────────────────────
+let currentMode = 'customer';
+function setMode(m) {
+  currentMode = m;
+  document.getElementById('modeCustomer').className = 'mode-btn' + (m==='customer'?' active':'');
+  document.getElementById('modeEngineer').className = 'mode-btn' + (m==='engineer'?' active':'');
+  document.querySelectorAll('.nachweis-table .formula').forEach(el => {
+    el.style.display = m==='engineer' ? '' : 'none';
+  });
+}
+
+function showVizTab(id) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.viz-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab_'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function printReport() {
+  document.getElementById('printHeader').style.display = 'block';
+  document.getElementById('printNormRef').style.display = 'block';
+  window.print();
+  setTimeout(() => {
+    document.getElementById('printHeader').style.display = 'none';
+    document.getElementById('printNormRef').style.display = 'none';
+  }, 1000);
+}
+
+function exportSVG() {
+  const svg = document.getElementById('svgSection');
+  const blob = new Blob([svg.outerHTML.replace(/&/g,'&amp;')], {type:'image/svg+xml'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'snaphouse_querschnitt.svg';
+  a.click();
+}
+
+// ─── PROJECT SAVE / LOAD ──────────────────────────────────────────────────────
+const AUTOSAVE_KEY = 'snaphouse_statik_autosave';
+const RECENT_KEY   = 'snaphouse_statik_recent';
+const PROJECT_VERSION = '1.1';
+let _saveTimer = null;
+
+function getProjectState() {
+  const name = document.getElementById('pmName').value || 'Unbenannt';
+  const geo  = CURRENT.geo || {};
+  const loads = CURRENT.loads || {};
+  const rows  = CURRENT.allRows || [];
+  const maxUtil = arr => arr.length ? +Math.max(...arr.map(r=>r.util)).toFixed(4) : null;
+  return {
+    version: PROJECT_VERSION,
+    snaphouse: true,
+    saved: new Date().toISOString(),
+    project: {
+      name,
+      land:    document.getElementById('inLand').value,
+      plz:     document.getElementById('inPLZ').value,
+      ort:     document.getElementById('inOrt').value,
+      alt:     +document.getElementById('inAlt').value,
+      rough:   +document.getElementById('inRough').value,
+      system:  document.getElementById('inSystem').value,
+      span:    document.getElementById('inSpan').value,
+      floors:  document.getElementById('inFloors').value,
+      length:  +document.getElementById('inLength').value,
+      roof:    document.getElementById('inRoof').value,
+      orient:  +document.getElementById('inOrient').value
+    },
+    results: {
+      geo: {
+        span_m: geo.span_m, length_m: geo.length_m, floors: geo.floors,
+        wall_h_m: geo.wall_h_m, total_h: geo.total_h, roof_angle: geo.roof_angle
+      },
+      loads: loads.zone ? {
+        snow_zone: loads.zone.snow_zone, wind_zone: loads.zone.wind_zone,
+        sk: +loads.sk?.toFixed(3), s_roof: +loads.s_roof?.toFixed(3),
+        qb: +loads.qb?.toFixed(3), qp: +loads.qp?.toFixed(3),
+        vb0: loads.zone.vb0
+      } : {},
+      summary: {
+        dach_util:  maxUtil(CURRENT.rows_roof  || []),
+        deck_util:  maxUtil(CURRENT.rows_floor || []),
+        wall_util:  maxUtil(CURRENT.rows_wall  || []),
+        overall: rows.length ? (rows.every(r=>r.ok) ? 'OK' : rows.some(r=>r.util>1) ? 'FAIL' : 'WARN') : '—'
+      },
+      checks: rows.map(r => ({
+        component: r.component, check: r.check,
+        Sd: r.Sd, Rd: r.Rd,
+        util: +r.util.toFixed(4), ok: r.ok
+      }))
+    }
+  };
+}
+
+function applyProjectState(state) {
+  if (!state || !state.snaphouse) { showToast('❌ Ungültige Projektdatei', 'err'); return; }
+  const p = state.project;
+  document.getElementById('pmName').value     = p.name  || '';
+  document.getElementById('inLand').value     = p.land  || 'DE';
+  document.getElementById('inPLZ').value      = p.plz   || '';
+  document.getElementById('inOrt').value      = p.ort   || '';
+  document.getElementById('inAlt').value      = p.alt   ?? 0;
+  document.getElementById('inRough').value    = p.rough ?? 3;
+  document.getElementById('inSystem').value   = p.system|| '250';
+  document.getElementById('inSpan').value     = p.span  || 'M';
+  document.getElementById('inFloors').value   = p.floors|| '1';
+  document.getElementById('inLength').value   = p.length|| 6;
+  document.getElementById('inRoof').value     = p.roof  || 'gable';
+  document.getElementById('inOrient').value   = p.orient|| 0;
+  runCalc();
+  showToast(`✅ Projekt „${p.name}" geladen`,'ok');
+}
+
+// ── Save as JSON download ───────────────────────────────────────────────────
+function saveProject() {
+  const state = getProjectState();
+  const name  = state.project.name.replace(/[^a-z0-9äöü_ -]/gi,'_') || 'snaphouse';
+  const blob  = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a     = document.createElement('a');
+  a.href      = URL.createObjectURL(blob);
+  a.download  = `${name}_${new Date().toISOString().slice(0,10)}.shp.json`;
+  a.click();
+  addToRecent(state);
+  showToast(`💾 „${state.project.name}" gespeichert`, 'ok');
+  markSaved();
+}
+
+// ── Load from file ──────────────────────────────────────────────────────────
+function loadProjectFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const state = JSON.parse(e.target.result);
+      applyProjectState(state);
+      addToRecent(state);
+    } catch(err) {
+      showToast('❌ Datei konnte nicht gelesen werden','err');
+    }
+  };
+  reader.readAsText(file);
+  evt.target.value = ''; // reset so same file can be loaded again
+}
+
+// ── Recent projects (localStorage) ─────────────────────────────────────────
+function addToRecent(state) {
+  try {
+    let recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    // Remove duplicate by name
+    recent = recent.filter(r => r.name !== state.project.name);
+    recent.unshift({
+      name:    state.project.name,
+      saved:   state.saved,
+      system:  state.project.system,
+      span:    state.project.span,
+      floors:  state.project.floors,
+      ort:     state.project.ort || state.project.plz,
+      overall: state.results?.summary?.overall || '—',
+      data:    state
+    });
+    if (recent.length > 8) recent = recent.slice(0, 8);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+    renderRecent();
+  } catch(e) {}
+}
+
+function renderRecent() {
+  try {
+    const recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const wrap   = document.getElementById('pmRecent');
+    const list   = document.getElementById('pmRecentList');
+    if (!recent.length) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    const statusIcon = s => s==='OK'?'✅':s==='FAIL'?'❌':s==='WARN'?'⚠️':'—';
+    list.innerHTML = recent.map((r,i) => `
+      <div class="pm-recent-item" onclick="loadRecent(${i})">
+        <div class="pm-ri-name">${escHtml(r.name)}</div>
+        <div class="pm-ri-meta">Skylark ${r.system} · ${r.span}-Span · ${r.floors}G · ${escHtml(r.ort||'')}</div>
+        <div class="pm-ri-meta">${new Date(r.saved).toLocaleString('de-DE')}</div>
+        <div class="pm-ri-status">${statusIcon(r.overall)} ${r.overall}</div>
+        <button class="pm-ri-del" onclick="deleteRecent(event,${i})" title="Aus Liste entfernen">✕</button>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+function loadRecent(i) {
+  try {
+    const recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    if (recent[i]) applyProjectState(recent[i].data);
+  } catch(e) {}
+}
+
+function deleteRecent(evt, i) {
+  evt.stopPropagation();
+  try {
+    let recent = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    recent.splice(i, 1);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+    renderRecent();
+  } catch(e) {}
+}
+
+function clearRecent() {
+  localStorage.removeItem(RECENT_KEY);
+  renderRecent();
+}
+
+// ── Autosave to localStorage ────────────────────────────────────────────────
+function scheduleAutosave() {
+  const dot = document.getElementById('pmDot');
+  const info = document.getElementById('pmSaveInfo');
+  if (dot) dot.classList.add('saving');
+  if (info) info.textContent = 'Speichere…';
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(getProjectState()));
+      markSaved();
+    } catch(e) {}
+  }, 1200);
+}
+
+function markSaved() {
+  const dot  = document.getElementById('pmDot');
+  const info = document.getElementById('pmSaveInfo');
+  if (dot)  { dot.classList.remove('saving'); }
+  if (info) info.textContent = 'Auto-gespeichert ' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+}
+
+function restoreAutosave() {
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return false;
+    const state = JSON.parse(raw);
+    if (state?.snaphouse) { applyProjectState(state); return true; }
+  } catch(e) {}
+  return false;
+}
+
+// ── SVG package export ──────────────────────────────────────────────────────
+function exportAllSVG() {
+  const ids  = ['svgElevation','svgSection','svgLongit','svgFloor'];
+  const lbls = ['ansicht','querschnitt','laengsschnitt','grundriss'];
+  ids.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const blob = new Blob([el.outerHTML], { type: 'image/svg+xml' });
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = `snaphouse_statik_${lbls[i]}.svg`;
+    setTimeout(() => a.click(), i * 200);
+  });
+  showToast('📐 4 SVG-Dateien werden heruntergeladen', 'ok');
+}
+
+// ── Toast helper ────────────────────────────────────────────────────────────
+let _toastTimer = null;
+function showToast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.className   = `toast ${type}`;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { t.className = 'toast hidden'; }, 3000);
+}
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ─── PLAYCANVAS INTEGRATION API ───────────────────────────────────────────────
+// Called by snapHouseKonfigurator / snapHouseOpenings2 after "Haus bauen"
+// config = { system, span, floors, length, roof, orient, plz, land, alt, openings }
+window.STA_init = function(config) {
+  if (!config) return;
+  if (config.system) document.getElementById('inSystem').value = String(config.system);
+  if (config.span)   document.getElementById('inSpan').value   = config.span;
+  if (config.floors) document.getElementById('inFloors').value = String(config.floors);
+  if (config.length) document.getElementById('inLength').value = Math.round(config.length / 0.6) || 6;
+  if (config.roof)   document.getElementById('inRoof').value   = config.roof;
+  if (config.orient !== undefined) document.getElementById('inOrient').value = config.orient;
+  if (config.plz)    document.getElementById('inPLZ').value    = config.plz;
+  if (config.land)   document.getElementById('inLand').value   = config.land;
+  if (config.alt !== undefined) document.getElementById('inAlt').value = config.alt;
+  if (config.ort)    document.getElementById('inOrt').value    = config.ort;
+  if (config.mat)    document.getElementById('inMat').value    = config.mat;
+  runCalc();
+  // Return summary for konfigurator
+  return {
+    ok: (CURRENT.allRows||[]).every(r=>r.ok),
+    util_max: CURRENT.allRows?.length ? Math.max(...CURRENT.allRows.map(r=>r.util)) : null,
+    loads: CURRENT.loads
+  };
+};
+
+// ─── postMessage RECEIVER (für PlayCanvas iframe) ────────────────────────────
+window.addEventListener('message', function(e) {
+  if (!e.data || typeof e.data !== 'object') return;
+  if (e.data.type === 'STA_init' && e.data.config) window.STA_init(e.data.config);
+  if (e.data.type === 'STA_load' && e.data.state) applyProjectState(e.data.state);
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  renderRecent();
+  // Try to restore last session — if nothing, run with defaults
+  const restored = restoreAutosave();
+  if (!restored) runCalc();
+  setMode('customer');
+
+  // Hook autosave into all inputs
+  ['inLand','inPLZ','inOrt','inAlt','inRough','inSystem','inSpan',
+   'inFloors','inLength','inRoof','inOrient','pmName'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', scheduleAutosave);
+    if (el && el.tagName === 'INPUT') el.addEventListener('input', scheduleAutosave);
+  });
+});
+</script>
+</body>
+</html>
